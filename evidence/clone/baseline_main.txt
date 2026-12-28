@@ -1,0 +1,508 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/_p18834-clone-check[39m
+
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-1 候补序号按序：同一格三人候补得 seq 1/2/3，按序返回，空位格不可候补
+[31m   → expected 404 to be 201 // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-2 取消释放只叫下一位：只把 seq 最小的 waiting 置为 offered，15 分钟窗
+[31m   → expected 404 to be 201 // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-3 递补 15 分钟确认窗过期作废：sweep 让过期名额顺延给下一位，过期名额确认被拒
+[31m   → expected 404 to be 201 // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-4 并发取消只递补一人：6 个并发取消同一预约，退款一条、仅 seq 1 被叫号
+[31m   → expected 404 to be 201 // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-5 爽约扣信用分幂等：同单重复标爽约只扣一次，三次爽约 100→40
+[31m   → expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-6 分数低于 60 不可约热门时段：北京店 10 点拒、9 点可约，别店热门同样拒
+[31m   → expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-7 月度对账 CSV 逐字节：表头、按门店 code 排序、口径与换行完全一致
+[31m   → expected 38000 to be 36100 // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-8 同一格重复递补只计一次：同格同时只保留一个 offered，确认后再取消才顺延下一位
+[31m   → expected 404 to be 201 // Object.is equality[39m
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-1 逐项明细：工时费（时长×单价）＋套餐配件＋加项逐项列出，合计等于小计
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-2 会员折扣按等级：普通 100% / 银 95% / 金 90% / 钻 85%
+[31m   → expected 40000 to be 38000 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-3 优惠券：会员折扣后套用、百分比封顶、满减、一次性且仅限本人
+[31m   → expected +0 to be 4000 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-4 四舍五入到分：金卡 90% 的 51505 → 46355（半分进位），券折扣同样进位
+[31m   → expected +0 to be 5150 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-5 距开始 24 小时以上取消全额退：refund == payable 且记一条退款流水
+[31m   → expected +0 to be 1 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-6 距开始 2–24 小时取消扣 20%：38000 → 退 30400
+[31m   → expected undefined to be 7600 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-7 距开始 2 小时内取消扣 50%：38000 → 退 19000
+[31m   → expected undefined to be 19000 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-8 改期首免、再改扣 10%：三次改约记两笔改期费
+[31m   → expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-9 累计退款不超实付：先扣改期费再取消费，退款取整后不为负
+[31m   → expected 38000 to be 34200 // Object.is equality[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-10 取消幂等：重复/并发取消退款只记一次、时段只释放一次
+[31m   → expected 40000 to be 38000 // Object.is equality[39m
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-1 单格满拒约：容量 2 的格约满后第 3 人 409，且已分配工位
+ [31m×[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-2 并发抢最后工位只成 1：8 个并发请求恰 1 个 201、其余 409
+[31m   → expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-3 两小时占两格：第二格已满则整单 409 且不占第一格
+[31m   → expected 201 to be 409 // Object.is equality[39m
+ [31m×[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-4 跨日时段：24h 门店 23:00 起 2 小时占跨两日的两格并可拒约
+[31m   → expected 404 to be 200 // Object.is equality[39m
+ [31m×[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-5 改约：目标格满 409 且原格不动；改到空格后释放原格
+[31m   → expected 404 to be 409 // Object.is equality[39m
+ [31m×[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-6 取消释放原格：取消后余位回升且可被再约
+[31m   → expected undefined to be +0 // Object.is equality[39m
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-7 门店容量独立配置：广州店容量 1 约满即拒，上海店容量 3 可约 3 人
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg1 旧预约流程可用：下单、详情、列表、目录与健康检查
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg2 跨门店越权一律 404：查详情、取消、列表按 X-Dealer 严格隔离
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg3 并发重复下单幂等：同一 Idempotency-Key 并发 5 次只落 1 条，返回同一 id
+ [31m×[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg4 列表 SQL 不超过 4 条：单页列表不得 N+1 逐行查套餐/加项
+[31m   → expected 9 to be less than or equal to 4[39m
+ [31m×[39m verifier/ui.test.ts[2m > [22mUI：轮次一时段格[2m > [22mu1 时段格显示剩余数：已满格禁用标已满、有余格标余数且点击可选中
+[31m   → expected null not to be null[39m
+
+[31m⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 24 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg4 列表 SQL 不超过 4 条：单页列表不得 N+1 逐行查套餐/加项
+[31m[1mAssertionError[22m: expected 9 to be less than or equal to 4[39m
+[36m [2m❯[22m verifier/regression.test.ts:[2m110:26[22m[39m
+    [90m108| [39m    [35mconst[39m lines [33m=[39m [34msqlLogLines[39m()[33m;[39m
+    [90m109| [39m    [34mexpect[39m(lines[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m110| [39m    [34mexpect[39m(lines[33m.[39mlength)[33m.[39m[34mtoBeLessThanOrEqual[39m([34m4[39m)[33m;[39m
+    [90m   | [39m                         [31m^[39m
+    [90m111| [39m  })[33m;[39m
+    [90m112| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-2 并发抢最后工位只成 1：8 个并发请求恰 1 个 201、其余 409
+[31m[1mAssertionError[22m: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round1.test.ts:[2m70:23[22m[39m
+    [90m 68| [39m
+    [90m 69| [39m    [35mconst[39m sl [33m=[39m [35mawait[39m [34mgetSlots[39m([33mD1[39m[33m,[39m date)[33m;[39m
+    [90m 70| [39m    [34mexpect[39m(sl[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m 71| [39m    [34mexpect[39m([34mremainingOf[39m(sl[33m.[39mbody[33m,[39m [34m14[39m))[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m 72| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-3 两小时占两格：第二格已满则整单 409 且不占第一格
+[31m[1mAssertionError[22m: expected 201 to be 409 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 409[39m
+[31m+ 201[39m
+
+[36m [2m❯[22m verifier/round1.test.ts:[2m87:24[22m[39m
+    [90m 85| [39m    [90m// 2 小时套餐从 10:00 起覆盖 10、11 两格，11 格已满 → 409[39m
+    [90m 86| [39m    [35mconst[39m bad [33m=[39m [35mawait[39m [34mbook[39m([33mD1[39m[33m,[39m cs[[34m3[39m][33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-02"[39m][33m.[39mid[33m,[39m [34mslotIso[39m(…
+    [90m 87| [39m    [34mexpect[39m(bad[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m409[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 88| [39m    [34mexpect[39m(bad[33m.[39mbody[33m.[39merror)[33m.[39m[34mtoBe[39m([32m"capacity_full"[39m)[33m;[39m
+    [90m 89| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-4 跨日时段：24h 门店 23:00 起 2 小时占跨两日的两格并可拒约
+[31m[1mAssertionError[22m: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round1.test.ts:[2m115:23[22m[39m
+    [90m113| [39m
+    [90m114| [39m    [35mconst[39m d4 [33m=[39m [35mawait[39m [34mgetSlots[39m([33mD3[39m[33m,[39m [32m"2027-03-04"[39m)[33m;[39m
+    [90m115| [39m    [34mexpect[39m(d4[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m116| [39m    [34mexpect[39m([34mremainingOf[39m(d4[33m.[39mbody[33m,[39m [34m23[39m))[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m117| [39m    [35mconst[39m d5 [33m=[39m [35mawait[39m [34mgetSlots[39m([33mD3[39m[33m,[39m [32m"2027-03-05"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-5 改约：目标格满 409 且原格不动；改到空格后释放原格
+[31m[1mAssertionError[22m: expected 404 to be 409 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 409[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round1.test.ts:[2m145:24[22m[39m
+    [90m143| [39m    [90m// 改到已满的 10:00 → 409[39m
+    [90m144| [39m    [35mconst[39m bad [33m=[39m [35mawait[39m [34mpatch[39m([32m`/api/appointments/[39m[36m${[39ma[33m.[39mbody[33m.[39mid[36m}[39m[32m/reschedule[39m…
+    [90m145| [39m    [34mexpect[39m(bad[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m409[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m146| [39m
+    [90m147| [39m    [35mlet[39m sl [33m=[39m [35mawait[39m [34mgetSlots[39m([33mD1[39m[33m,[39m date)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-6 取消释放原格：取消后余位回升且可被再约
+[31m[1mAssertionError[22m: expected undefined to be +0 // Object.is equality[39m
+
+[32m- Expected:[39m 
+0
+
+[31m+ Received:[39m 
+undefined
+
+[36m [2m❯[22m verifier/round1.test.ts:[2m175:38[22m[39m
+    [90m173| [39m    [34mexpect[39m(([35mawait[39m [34mbook[39m([33mD1[39m[33m,[39m cs[[34m1[39m][33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m start))[33m.[39mstat…
+    [90m174| [39m    [35mlet[39m sl [33m=[39m [35mawait[39m [34mgetSlots[39m([33mD1[39m[33m,[39m date)[33m;[39m
+    [90m175| [39m    [34mexpect[39m([34mremainingOf[39m(sl[33m.[39mbody[33m,[39m [34m15[39m))[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m   | [39m                                     [31m^[39m
+    [90m176| [39m
+    [90m177| [39m    [35mconst[39m cancel [33m=[39m [35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39ma[33m.[39mbody[33m.[39mid[36m}[39m[32m/cancel`[39m[33m,[39m…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-2 会员折扣按等级：普通 100% / 银 95% / 金 90% / 钻 85%
+[31m[1mAssertionError[22m: expected 40000 to be 38000 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 38000[39m
+[31m+ 40000[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m76:36[22m[39m
+    [90m 74| [39m      [35mconst[39m r [33m=[39m [35mawait[39m [34mbook[39m([33mD1[39m[33m,[39m c[33m.[39mphone[33m,[39m pkg[33m.[39mid[33m,[39m [34mslotIso[39m([32m"2027-04-02"[39m[33m,[39m …
+    [90m 75| [39m      [34mexpect[39m(r[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m 76| [39m      [34mexpect[39m(r[33m.[39mbody[33m.[39mpayable_cents)[33m.[39m[34mtoBe[39m(payable)[33m;[39m
+    [90m   | [39m                                   [31m^[39m
+    [90m 77| [39m      [34mexpect[39m(r[33m.[39mbody[33m.[39mbreakdown[33m.[39mmember_discount_cents)[33m.[39m[34mtoBe[39m(subtotal [33m-[39m p…
+    [90m 78| [39m      [34mexpect[39m(r[33m.[39mbody[33m.[39mbreakdown[33m.[39mcoupon_discount_cents)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-3 优惠券：会员折扣后套用、百分比封顶、满减、一次性且仅限本人
+[31m[1mAssertionError[22m: expected +0 to be 4000 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 4000[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m90:52[22m[39m
+    [90m 88| [39m    [34mexpect[39m(r[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m 89| [39m    [90m// 会员后 36000，30% = 10800 但封顶 5000[39m
+    [90m 90| [39m    [34mexpect[39m(r[33m.[39mbody[33m.[39mbreakdown[33m.[39mmember_discount_cents)[33m.[39m[34mtoBe[39m([34m4000[39m)[33m;[39m
+    [90m   | [39m                                                   [31m^[39m
+    [90m 91| [39m    [34mexpect[39m(r[33m.[39mbody[33m.[39mbreakdown[33m.[39mcoupon_discount_cents)[33m.[39m[34mtoBe[39m([34m5000[39m)[33m;[39m
+    [90m 92| [39m    [34mexpect[39m(r[33m.[39mbody[33m.[39mpayable_cents)[33m.[39m[34mtoBe[39m([34m31000[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-4 四舍五入到分：金卡 90% 的 51505 → 46355（半分进位），券折扣同样进位
+[31m[1mAssertionError[22m: expected +0 to be 5150 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 5150[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m140:52[22m[39m
+    [90m138| [39m    [34mexpect[39m(r[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m139| [39m    [90m// 51505 × 90% = 46354.5 → 进位 46355（截断/浮点误差会得 46354）[39m
+    [90m140| [39m    [34mexpect[39m(r[33m.[39mbody[33m.[39mbreakdown[33m.[39mmember_discount_cents)[33m.[39m[34mtoBe[39m([34m51505[39m [33m-[39m [34m46355[39m)[33m;[39m
+    [90m   | [39m                                                   [31m^[39m
+    [90m141| [39m    [90m// 46355 × 15% = 6953.25 → 6953[39m
+    [90m142| [39m    [34mexpect[39m(r[33m.[39mbody[33m.[39mbreakdown[33m.[39mcoupon_discount_cents)[33m.[39m[34mtoBe[39m([34m6953[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-5 距开始 24 小时以上取消全额退：refund == payable 且记一条退款流水
+[31m[1mAssertionError[22m: expected +0 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m163:24[22m[39m
+    [90m161| [39m      [r[33m.[39mbody[33m.[39mid]
+    [90m162| [39m    )[33m;[39m
+    [90m163| [39m    [34mexpect[39m(led[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m164| [39m    [34mexpect[39m(led[[34m0[39m][33m.[39mkind)[33m.[39m[34mtoBe[39m([32m"refund"[39m)[33m;[39m
+    [90m165| [39m    [34mexpect[39m(led[[34m0[39m][33m.[39mamount_cents)[33m.[39m[34mtoBe[39m([33mP[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-6 距开始 2–24 小时取消扣 20%：38000 → 退 30400
+[31m[1mAssertionError[22m: expected undefined to be 7600 // Object.is equality[39m
+
+[32m- Expected:[39m 
+7600
+
+[31m+ Received:[39m 
+undefined
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m189:42[22m[39m
+    [90m187| [39m    [35mconst[39m cancel [33m=[39m [35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39mr[33m.[39mbody[33m.[39mid[36m}[39m[32m/cancel`[39m[33m,[39m…
+    [90m188| [39m    [34mexpect[39m(cancel[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m189| [39m    [34mexpect[39m(cancel[33m.[39mbody[33m.[39mcancel_fee_cents)[33m.[39m[34mtoBe[39m([34mroundPct[39m([33mP[39m[33m,[39m [34m20[39m))[33m;[39m [90m// 7600[39m
+    [90m   | [39m                                         [31m^[39m
+    [90m190| [39m    [34mexpect[39m(cancel[33m.[39mbody[33m.[39mrefund_cents)[33m.[39m[34mtoBe[39m([34m30400[39m)[33m;[39m
+    [90m191| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-7 距开始 2 小时内取消扣 50%：38000 → 退 19000
+[31m[1mAssertionError[22m: expected undefined to be 19000 // Object.is equality[39m
+
+[32m- Expected:[39m 
+19000
+
+[31m+ Received:[39m 
+undefined
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m214:42[22m[39m
+    [90m212| [39m    [35mconst[39m cancel [33m=[39m [35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39mr[33m.[39mbody[33m.[39mid[36m}[39m[32m/cancel`[39m[33m,[39m…
+    [90m213| [39m    [34mexpect[39m(cancel[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m214| [39m    [34mexpect[39m(cancel[33m.[39mbody[33m.[39mcancel_fee_cents)[33m.[39m[34mtoBe[39m([34mroundPct[39m([33mP[39m[33m,[39m [34m50[39m))[33m;[39m [90m// 190[39m…
+    [90m   | [39m                                         [31m^[39m
+    [90m215| [39m    [34mexpect[39m(cancel[33m.[39mbody[33m.[39mrefund_cents)[33m.[39m[34mtoBe[39m([34m19000[39m)[33m;[39m
+    [90m216| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-8 改期首免、再改扣 10%：三次改约记两笔改期费
+[31m[1mAssertionError[22m: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m232:23[22m[39m
+    [90m230| [39m
+    [90m231| [39m    [35mconst[39m m1 [33m=[39m [35mawait[39m [34mpatch[39m([32m`/api/appointments/[39m[36m${[39mid[36m}[39m[32m/reschedule`[39m[33m,[39m { sta…
+    [90m232| [39m    [34mexpect[39m(m1[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m233| [39m    [34mexpect[39m(m1[33m.[39mbody[33m.[39mreschedule_count)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m234| [39m    [34mexpect[39m(m1[33m.[39mbody[33m.[39mfee_cents)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-9 累计退款不超实付：先扣改期费再取消费，退款取整后不为负
+[31m[1mAssertionError[22m: expected 38000 to be 34200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 34200[39m
+[31m+ 38000[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m260:34[22m[39m
+    [90m258| [39m    [35mconst[39m a [33m=[39m [35mawait[39m [34mbook[39m([33mD1[39m[33m,[39m gold[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-03"[39m][33m.[39mid[33m,[39m [32m"2027-04-14[39m…
+    [90m259| [39m    [34mexpect[39m(a[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m260| [39m    [34mexpect[39m(a[33m.[39mbody[33m.[39mpayable_cents)[33m.[39m[34mtoBe[39m([34m34200[39m)[33m;[39m
+    [90m   | [39m                                 [31m^[39m
+    [90m261| [39m    [35mconst[39m [33mP[39m [33m=[39m a[33m.[39mbody[33m.[39mpayable_cents[33m;[39m
+    [90m262| [39m    [34mexpect[39m(([35mawait[39m [34mpatch[39m([32m`/api/appointments/[39m[36m${[39ma[33m.[39mbody[33m.[39mid[36m}[39m[32m/reschedule`[39m[33m,[39m {…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-10 取消幂等：重复/并发取消退款只记一次、时段只释放一次
+[31m[1mAssertionError[22m: expected 40000 to be 38000 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 38000[39m
+[31m+ 40000[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m324:15[22m[39m
+    [90m322| [39m    [34mexpect[39m(r[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m323| [39m    [35mconst[39m [33mP[39m [33m=[39m r[33m.[39mbody[33m.[39mpayable_cents[33m;[39m [90m// 38000[39m
+    [90m324| [39m    [34mexpect[39m([33mP[39m)[33m.[39m[34mtoBe[39m([34m38000[39m)[33m;[39m
+    [90m   | [39m              [31m^[39m
+    [90m325| [39m    [35mconst[39m id [33m=[39m r[33m.[39mbody[33m.[39mid[33m;[39m
+    [90m326| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-1 候补序号按序：同一格三人候补得 seq 1/2/3，按序返回，空位格不可候补
+[31m[1mAssertionError[22m: expected 404 to be 201 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m48:23[22m[39m
+    [90m 46| [39m    [35mconst[39m c5 [33m=[39m [35mawait[39m [34mmakeCustomer[39m()[33m;[39m
+    [90m 47| [39m    [35mconst[39m w1 [33m=[39m [35mawait[39m [34mjoinWaitlist[39m([33mD1[39m[33m,[39m c3[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m star…
+    [90m 48| [39m    [34mexpect[39m(w1[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m 49| [39m    [34mexpect[39m(w1[33m.[39mbody[33m.[39mseq)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m 50| [39m    [34mexpect[39m(w1[33m.[39mbody[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"waiting"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-2 取消释放只叫下一位：只把 seq 最小的 waiting 置为 offered，15 分钟窗
+[31m[1mAssertionError[22m: expected 404 to be 201 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m80:80[22m[39m
+    [90m 78| [39m    [35mconst[39m c3 [33m=[39m [35mawait[39m [34mmakeCustomer[39m()[33m;[39m
+    [90m 79| [39m    [35mconst[39m c4 [33m=[39m [35mawait[39m [34mmakeCustomer[39m()[33m;[39m
+    [90m 80| [39m    [34mexpect[39m(([35mawait[39m [34mjoinWaitlist[39m([33mD1[39m[33m,[39m c3[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m start))…
+    [90m   | [39m                                                                               [31m^[39m
+    [90m 81| [39m    [34mexpect[39m(([35mawait[39m [34mjoinWaitlist[39m([33mD1[39m[33m,[39m c4[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m start))…
+    [90m 82| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-3 递补 15 分钟确认窗过期作废：sweep 让过期名额顺延给下一位，过期名额确认被拒
+[31m[1mAssertionError[22m: expected 404 to be 201 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m113:23[22m[39m
+    [90m111| [39m    [35mconst[39m w1 [33m=[39m [35mawait[39m [34mjoinWaitlist[39m([33mD1[39m[33m,[39m c3[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m star…
+    [90m112| [39m    [35mconst[39m w2 [33m=[39m [35mawait[39m [34mjoinWaitlist[39m([33mD1[39m[33m,[39m c4[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m star…
+    [90m113| [39m    [34mexpect[39m(w1[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m114| [39m    [34mexpect[39m(w2[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m115| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-4 并发取消只递补一人：6 个并发取消同一预约，退款一条、仅 seq 1 被叫号
+[31m[1mAssertionError[22m: expected 404 to be 201 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m164:23[22m[39m
+    [90m162| [39m    [35mconst[39m w1 [33m=[39m [35mawait[39m [34mjoinWaitlist[39m([33mD3[39m[33m,[39m c2[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m star…
+    [90m163| [39m    [35mconst[39m w2 [33m=[39m [35mawait[39m [34mjoinWaitlist[39m([33mD3[39m[33m,[39m c3[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m star…
+    [90m164| [39m    [34mexpect[39m(w1[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m165| [39m    [34mexpect[39m(w2[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m166| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-5 爽约扣信用分幂等：同单重复标爽约只扣一次，三次爽约 100→40
+[31m[1mAssertionError[22m: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m207:23[22m[39m
+    [90m205| [39m
+    [90m206| [39m    [35mconst[39m n1 [33m=[39m [35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39mappts[[34m0[39m][33m.[39mid[36m}[39m[32m/no-show`[39m[33m,[39m …
+    [90m207| [39m    [34mexpect[39m(n1[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m208| [39m    [34mexpect[39m(n1[33m.[39mbody[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"no_show"[39m)[33m;[39m
+    [90m209| [39m    [34mexpect[39m(n1[33m.[39mbody[33m.[39mcredit_delta)[33m.[39m[34mtoBe[39m([33m-[39m[34m20[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-6 分数低于 60 不可约热门时段：北京店 10 点拒、9 点可约，别店热门同样拒
+[31m[1mAssertionError[22m: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m262:24[22m[39m
+    [90m260| [39m    [35mfor[39m ([35mconst[39m a [35mof[39m appts) {
+    [90m261| [39m      [35mconst[39m n [33m=[39m [35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39ma[33m.[39mid[36m}[39m[32m/no-show`[39m[33m,[39m {}[33m,[39m { …
+    [90m262| [39m      [34mexpect[39m(n[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m263| [39m    }
+    [90m264| [39m    [34mexpect[39m(([35mawait[39m [35mget[39m([32m`/api/customers/[39m[36m${[39mbad[33m.[39mid[36m}[39m[32m`[39m))[33m.[39mbody[33m.[39mcredit_score)[33m.[39m…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-7 月度对账 CSV 逐字节：表头、按门店 code 排序、口径与换行完全一致
+[31m[1mAssertionError[22m: expected 38000 to be 36100 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 36100[39m
+[31m+ 38000[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m300:34[22m[39m
+    [90m298| [39m    [35mconst[39m [33mB[39m [33m=[39m [35mawait[39m [34mbook[39m([33mD1[39m[33m,[39m cB[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-03"[39m][33m.[39mid[33m,[39m [32m`[39m[36m${[39m[33mM[39m[36m}[39m[32m-03T10:0[39m…
+    [90m299| [39m    [34mexpect[39m([33mB[39m[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m300| [39m    [34mexpect[39m([33mB[39m[33m.[39mbody[33m.[39mpayable_cents)[33m.[39m[34mtoBe[39m([34m36100[39m)[33m;[39m
+    [90m   | [39m                                 [31m^[39m
+    [90m301| [39m    [35mconst[39m cBcancel [33m=[39m [35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39m[33mB[39m[33m.[39mbody[33m.[39mid[36m}[39m[32m/cancel[39m…
+    [90m302| [39m    [34mexpect[39m(cBcancel[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-8 同一格重复递补只计一次：同格同时只保留一个 offered，确认后再取消才顺延下一位
+[31m[1mAssertionError[22m: expected 404 to be 201 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m371:23[22m[39m
+    [90m369| [39m    [35mconst[39m w1 [33m=[39m [35mawait[39m [34mjoinWaitlist[39m([33mD1[39m[33m,[39m c3[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m star…
+    [90m370| [39m    [35mconst[39m w2 [33m=[39m [35mawait[39m [34mjoinWaitlist[39m([33mD1[39m[33m,[39m c4[33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m star…
+    [90m371| [39m    [34mexpect[39m(w1[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m372| [39m    [34mexpect[39m(w2[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m373| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/24]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/ui.test.ts[2m > [22mUI：轮次一时段格[2m > [22mu1 时段格显示剩余数：已满格禁用标已满、有余格标余数且点击可选中
+[31m[1mAssertionError[22m: expected null not to be null[39m
+[36m [2m❯[22m verifier/ui.test.ts:[2m70:23[22m[39m
+    [90m 68| [39m    [35mconst[39m cell10 [33m=[39m container[33m.[39m[34mquerySelector[39m([32m'[data-testid="slot-cell-10[39m…
+    [90m 69| [39m    [35mconst[39m cell11 [33m=[39m container[33m.[39m[34mquerySelector[39m([32m'[data-testid="slot-cell-11[39m…
+    [90m 70| [39m    [34mexpect[39m(cell9)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m 71| [39m    [34mexpect[39m(cell10)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m 72| [39m    [34mexpect[39m(cell11)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/24]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m5 failed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[31m24 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 17:04:56
+[2m   Duration [22m 30.33s[2m (transform 147ms, setup 0ms, collect 384ms, tests 3.11s, environment 541ms, prepare 390ms)[22m
+
