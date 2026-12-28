@@ -73,12 +73,12 @@ index 0000000..585cc03
 +}
 diff --git a/autocare/app/api/slots/route.ts b/autocare/app/api/slots/route.ts
 new file mode 100644
-index 0000000..be3cf63
+index 0000000..fc8d0e8
 --- /dev/null
 +++ b/autocare/app/api/slots/route.ts
 @@ -0,0 +1,34 @@
 +// 时段余量（轮次一）：按门店营业小时列出一个 UTC 日期内每格的容量与剩余量。
-+// 只读查询，不写 slot_usage；无计数行的格按 0 占位计（余量 = 门店容量）。
++// 只读查询，不写 slot_usage；无计数行的格按 0 计（余量 = 门店容量）。
 +import { dealerFrom, errorResponse, fail, ok } from "@/lib/api";
 +import { query } from "@/lib/db";
 +
@@ -267,7 +267,7 @@ index 90ecb62..9b6a7c2 100644
    );
  }
 diff --git a/autocare/lib/booking.ts b/autocare/lib/booking.ts
-index 4f3289c..4e36dc8 100644
+index 4f3289c..2f5ac57 100644
 --- a/autocare/lib/booking.ts
 +++ b/autocare/lib/booking.ts
 @@ -1,43 +1,25 @@
@@ -682,7 +682,7 @@ index 4f3289c..4e36dc8 100644
 +      throw new ApiError(422, "outside_slot_hours");
 +    }
 +
-+    // 先释放原格、再占新格：新格占不到时抛 409 → 整事务回滚，原格占位恢复
++    // 先释放原格、再占新格：新格占不到时抛 409 → 整事务回滚，原格占用恢复
 +    await releaseCells(c, appt.dealer_id, slotCells(oldStart, dur));
 +    await acquireCells(c, appt.dealer_id, dealer.slot_capacity, newCells);
 +
@@ -749,11 +749,11 @@ index 4f3289c..4e36dc8 100644
  }
 diff --git a/autocare/lib/core.ts b/autocare/lib/core.ts
 new file mode 100644
-index 0000000..97c2e33
+index 0000000..4dd157c
 --- /dev/null
 +++ b/autocare/lib/core.ts
 @@ -0,0 +1,195 @@
-+// 事务内原语：时段格占位/释放、工位分配、预约落库与对外形态。
++// 事务内原语：时段格占用/释放、工位分配、预约落库与对外形态。
 +// 放在独立模块，避免 booking.ts 与 waitlist.ts 相互引用成环。
 +import type { PoolClient } from "pg";
 +import { ApiError, type Dealer } from "./api";
@@ -858,7 +858,7 @@ index 0000000..97c2e33
 +  return rows[0]?.id ?? null;
 +}
 +
-+// 占位：先确保计数行存在，再逐格做条件更新（occupied < capacity 才 +1）。
++// 占用：先确保计数行存在，再逐格做条件更新（occupied < capacity 才 +1）。
 +// 任一格满即抛 409 让整事务回滚——两小时套餐不会出现「占了第一格、第二格没占到」。
 +export async function acquireCells(
 +  c: PoolClient,
