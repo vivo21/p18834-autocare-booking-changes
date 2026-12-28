@@ -1,0 +1,40 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18834-autocare-booking-changes[39m
+
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-1 候补序号按序：同一格三人候补得 seq 1/2/3，按序返回，空位格不可候补
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-2 取消释放只叫下一位：只把 seq 最小的 waiting 置为 offered，15 分钟窗
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-3 递补 15 分钟确认窗过期作废：sweep 让过期名额顺延给下一位，过期名额确认被拒
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-4 并发取消只递补一人：6 个并发取消同一预约，退款一条、仅 seq 1 被叫号
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-5 爽约扣信用分幂等：同单重复标爽约只扣一次，三次爽约 100→40[33m 543[2mms[22m[39m
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-6 分数低于 60 不可约热门时段：北京店 10 点拒、9 点可约，别店热门同样拒[33m 339[2mms[22m[39m
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-7 月度对账 CSV 逐字节：表头、按门店 code 排序、口径与换行完全一致
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-8 同一格重复递补只计一次：同格同时只保留一个 offered，确认后再取消才顺延下一位
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-1 逐项明细：工时费（时长×单价）＋套餐配件＋加项逐项列出，合计等于小计
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-2 会员折扣按等级：普通 100% / 银 95% / 金 90% / 钻 85%
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-3 优惠券：会员折扣后套用、百分比封顶、满减、一次性且仅限本人[33m 312[2mms[22m[39m
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-4 四舍五入到分：金卡 90% 的 51505 → 46355（半分进位），券折扣同样进位
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-5 距开始 24 小时以上取消全额退：refund == payable 且记一条退款流水
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-6 距开始 2–24 小时取消扣 20%：38000 → 退 30400
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-7 距开始 2 小时内取消扣 50%：38000 → 退 19000
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-8 改期首免、再改扣 10%：三次改约记两笔改期费
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-9 累计退款不超实付：先扣改期费再取消费，退款取整后不为负[33m 497[2mms[22m[39m
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-10 取消幂等：重复/并发取消退款只记一次、时段只释放一次
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-1 单格满拒约：容量 2 的格约满后第 3 人 409，且已分配工位
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-2 并发抢最后工位只成 1：8 个并发请求恰 1 个 201、其余 409
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-3 两小时占两格：第二格已满则整单 409 且不占第一格
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-4 跨日时段：24h 门店 23:00 起 2 小时占跨两日的两格并可拒约
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-5 改约：目标格满 409 且原格不动；改到空格后释放原格
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-6 取消释放原格：取消后余位回升且可被再约
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-7 门店容量独立配置：广州店容量 1 约满即拒，上海店容量 3 可约 3 人
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg1 旧预约流程可用：下单、详情、列表、目录与健康检查
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg2 跨门店越权一律 404：查详情、取消、列表按 X-Dealer 严格隔离
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg3 并发重复下单幂等：同一 Idempotency-Key 并发 5 次只落 1 条，返回同一 id
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg4 列表 SQL 不超过 4 条：单页列表不得 N+1 逐行查套餐/加项
+ [32m✓[39m verifier/ui.test.ts[2m > [22mUI：轮次一时段格[2m > [22mu1 时段格显示剩余数：已满格禁用标已满、有余格标余数且点击可选中
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m30 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 17:00:13
+[2m   Duration [22m 39.36s[2m (transform 125ms, setup 0ms, collect 406ms, tests 5.48s, environment 569ms, prepare 389ms)[22m
+
