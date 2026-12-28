@@ -269,7 +269,7 @@ index 90ecb62..02bd911 100644
    );
  }
 diff --git a/autocare/lib/booking.ts b/autocare/lib/booking.ts
-index 4f3289c..1fae7dc 100644
+index 4f3289c..5b88ce2 100644
 --- a/autocare/lib/booking.ts
 +++ b/autocare/lib/booking.ts
 @@ -1,43 +1,27 @@
@@ -277,7 +277,7 @@ index 4f3289c..1fae7dc 100644
 -// 结构：路由只做鉴权与入参读出，业务都在这里，便于逐轮按变更单改造。
 -import { query } from "./db";
 +// 预约核心（第二实现）：写操作统一「先锁门店行、再按预约表现算占用」，
-+// 不读写 slot_usage 计数表；取消/改期/爽约均在同店串行下完成，不依赖条件更新占位行。
++// 不读写 slot_usage 计数表；取消/改期/爽约均在同店串行下完成，不依赖条件更新占用行。
 +import { query, txQuery, withTx } from "./db";
  import { ApiError, type Dealer } from "./api";
 -import { cellsAllowed, dealerHours, parseStartAt, slotCells } from "./slots";
