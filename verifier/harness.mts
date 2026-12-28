@@ -224,7 +224,7 @@ export async function addCoupon(
 }
 
 // 把预约改到新的起始时刻（用于构造「距开始 X 小时」的时间窗场景）：
-// 同步调整 slot_usage 的占位，保证按计数行实现的方案与按预约现算的方案看到的一致。
+// 同步调整 slot_usage 的占用计数，保证按计数行实现的方案与按预约现算的方案看到的一致。
 export async function shiftAppointmentStart(
   appt: { id: number; dealer_id: number; start_at: string; end_at: string },
   newStartIso: string

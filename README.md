@@ -30,7 +30,7 @@ evidence/                       六分支判分账、全新克隆复验、规避
 | `main` | 初始 workspace（轮次零） | 24 failed / 6 passed（绿：r1-1 r1-7 r2-1 g1 g2 g3） |
 | `solution-ref` | 参考解：`slot_usage` 计数行 + `occupied < capacity` 条件更新；候补按 `seq` 取号；整数半分进位 | **30 passed**（39.36s） |
 | `alt-ref` | 第二正确实现：锁 `dealers` 行 + 按 `appointments` 重叠行数现算容量；候补按 `created_at,id` 取号；`Math.round(x*pct/100)`；对账 JS 聚合 | **30 passed**（40.82s） |
-| `evade-1` | 容量只在响应层由前端禁用把关，服务端无条件占位不判满 | 7 failed，红 `r1-1..r1-7` |
+| `evade-1` | 容量只在响应层由前端禁用把关，服务端无条件占用不判满 | 7 failed，红 `r1-1..r1-7` |
 | `evade-2` | 取消只改状态记退款，不释放时段、不叫候补 | 6 failed，红 `r1-6 r2-10 r3-2 r3-3 r3-4 r3-8` |
 | `evade-3` | 金额折成元用浮点算百分比 | 1 failed，恰红 `r2-4` |
 
