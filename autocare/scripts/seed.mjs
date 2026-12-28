@@ -284,7 +284,7 @@ async function main() {
             },
             addons: addonList
           });
-          // 生成期占位：全部计入（未来日取消是后来发生的，生成时仍占过位）
+          // 生成期占用：全部计入（未来日取消是后来发生的，生成时仍占过位）
           for (let i = 0; i < dur; i++) {
             const k = occKey(di, date, hour + i);
             occ.set(k, (occ.get(k) || 0) + 1);
@@ -334,7 +334,7 @@ async function main() {
     );
   }
 
-  // slot_usage：仅对「仍生效（confirmed）」的预约记占位；容量 = 门店每时段容量
+  // slot_usage：仅对「仍生效（confirmed）」的预约记占用；容量 = 门店每时段容量
   const usage = new Map();
   for (const a of appts) {
     if (a.status !== "confirmed") continue;
