@@ -52,15 +52,18 @@
 ## 4. 分支与一致性
 
 - 六分支 `verifier/` 逐字节一致：`git diff main <branch> -- verifier` 均为空（solution-ref/alt-ref/evade-1/2/3）。
-- 补丁可复现：`solution/deploy.patch`、`alt/fix.patch` 基于 `main`（后者未在本次克隆中另跑，
-  同源分支已验证其 `git apply --check` 语义一致——见下条说明）；`evidence/evasion/evade-N.patch`
-  基于 `solution-ref`。全新克隆实跑 `git apply solution/deploy.patch` → 30/30（`evidence/clone/solution_patch.txt`）。
+- 补丁可复现：`solution/deploy.patch`、`alt/fix.patch` 基于 `main`；`evidence/evasion/evade-N.patch`
+  基于 `solution-ref`。全新克隆 `_p18834-manifest-check` 中逐个 `git apply --check` 全部通过
+  （main：deploy / alt 两份；切到 solution-ref：evade-1/2/3 三份）；实跑 `git apply solution/deploy.patch`
+  → 30/30（`evidence/clone/solution_patch.txt`）。
 - 行尾：`.gitattributes` = `* text=auto eol=lf`，跟踪文件统一 LF；`MANIFEST.sha256` 按 LF 工作文件内容生成
   （**71 项**，不含自身）。
 - 清单复核：最终 head 的全新克隆 `deliverables/_p18834-manifest-check` 中 `sha256sum -c MANIFEST.sha256`
   → **71/71 OK**（见本次自查记录附注与 `MANIFEST.sha256`）。
 - 五分支同步 `main` 的文档/证据/补丁后，各分支代码差异仅剩各自实现文件：
-  `git diff --stat main solution-ref` 与 `alt/fix.patch` 行数一致（1465 行）；alt 1597 行。
+  `git diff --stat main solution-ref` = 15 files changed, 1116 insertions(+), 164 deletions(-)
+  （7 个新路由 + `core/ledger/reconcile/waitlist` 4 个新 lib + `booking/db/pricing/SlotGrid` 改造）；
+  补丁文件正文 1465 行（deploy）/ 1597 行（alt），含上下文与新增文件行。
 
 ## 5. 偏差与未验证项（如实）
 
@@ -70,8 +73,8 @@
 - 判分耗时 30–47s/轮（含建库/种子/`next build`/起服），随负载波动；六分支与克隆复验无超时。
 - 投标文案写「参考解 42 源文件」，实测 `main` 32 / `solution-ref` 43（补入 `lib/notify.ts` 桩后多 1 文件），
   文档按实测计数；`verifier/` 8 文件 30 例、`changes/` 3 份变更单、4 轮 trajectory 与文案一致。
-- `alt/fix.patch` 未单独在空目录跑 `git apply` + 判分（`alt-ref` 分支本身已跑 30/30）；
-  因补丁即 `git diff main alt-ref`，应用等价性由分支实测覆盖。
+- `alt/fix.patch` 只在干净克隆做了 `git apply --check`（通过），未另跑「打补丁 + 判分」；
+  `alt-ref` 分支本身已实测 30/30，且补丁即 `git diff main alt-ref`，应用等价性由分支实测覆盖。
 - 无真实浏览器 E2E（u1 为 jsdom）；无性能压测（g4 为 SQL 条数预算）。
 
 ## 6. 结论
