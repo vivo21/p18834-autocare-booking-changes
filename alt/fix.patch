@@ -1,0 +1,1597 @@
+diff --git a/autocare/app/api/appointments/[id]/no-show/route.ts b/autocare/app/api/appointments/[id]/no-show/route.ts
+new file mode 100644
+index 0000000..8b22606
+--- /dev/null
++++ b/autocare/app/api/appointments/[id]/no-show/route.ts
+@@ -0,0 +1,16 @@
++import { dealerFrom, errorResponse, fail, ok, readBody } from "@/lib/api";
++import { noShowAppointment } from "@/lib/booking";
++
++export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
++  try {
++    const dealer = await dealerFrom(req);
++    if (!dealer) return fail(401, "dealer_required");
++    const { id } = await ctx.params;
++    const numeric = Number(id);
++    if (!Number.isInteger(numeric) || numeric <= 0) return fail(404, "appointment_not_found");
++    await readBody(req);
++    return ok(await noShowAppointment(dealer, numeric));
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
+diff --git a/autocare/app/api/appointments/[id]/reschedule/route.ts b/autocare/app/api/appointments/[id]/reschedule/route.ts
+new file mode 100644
+index 0000000..980313a
+--- /dev/null
++++ b/autocare/app/api/appointments/[id]/reschedule/route.ts
+@@ -0,0 +1,16 @@
++import { dealerFrom, errorResponse, fail, ok, readBody } from "@/lib/api";
++import { rescheduleAppointment } from "@/lib/booking";
++
++export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
++  try {
++    const dealer = await dealerFrom(req);
++    if (!dealer) return fail(401, "dealer_required");
++    const { id } = await ctx.params;
++    const numeric = Number(id);
++    if (!Number.isInteger(numeric) || numeric <= 0) return fail(404, "appointment_not_found");
++    const body = await readBody(req);
++    return ok(await rescheduleAppointment(dealer, numeric, body));
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
+diff --git a/autocare/app/api/reports/monthly-reconcile/route.ts b/autocare/app/api/reports/monthly-reconcile/route.ts
+new file mode 100644
+index 0000000..58a0962
+--- /dev/null
++++ b/autocare/app/api/reports/monthly-reconcile/route.ts
+@@ -0,0 +1,20 @@
++import { NextResponse } from "next/server";
++import { errorResponse, fail } from "@/lib/api";
++import { monthlyReconcileCsv } from "@/lib/reconcile";
++
++export async function GET(req: Request) {
++  try {
++    const month = new URL(req.url).searchParams.get("month") || "";
++    if (!/^\d{4}-\d{2}$/.test(month)) return fail(422, "invalid_month");
++    const csv = await monthlyReconcileCsv(month);
++    return new NextResponse(csv, {
++      status: 200,
++      headers: {
++        "content-type": "text/csv; charset=utf-8",
++        "content-disposition": `attachment; filename="autocare-reconcile-${month}.csv"`
++      }
++    });
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
+diff --git a/autocare/app/api/slots/route.ts b/autocare/app/api/slots/route.ts
+new file mode 100644
+index 0000000..5e6c9e0
+--- /dev/null
++++ b/autocare/app/api/slots/route.ts
+@@ -0,0 +1,42 @@
++// 时段余量（第二实现）：不读 slot_usage，直接按当日 confirmed 预约的起止与每格求交集计数。
++import { dealerFrom, errorResponse, fail, ok } from "@/lib/api";
++import { query } from "@/lib/db";
++import { HOUR_MS } from "@/lib/slots";
++
++export async function GET(req: Request) {
++  try {
++    const dealer = await dealerFrom(req);
++    if (!dealer) return fail(401, "dealer_required");
++    const date = new URL(req.url).searchParams.get("date") || "";
++    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(422, "invalid_date");
++
++    const hours = await query<{ slot_hour: number }>(
++      "SELECT slot_hour FROM dealer_slot_hours WHERE dealer_id = $1 ORDER BY slot_hour",
++      [dealer.id]
++    );
++    const dayStart = Date.parse(`${date}T00:00:00.000Z`);
++    const dayEnd = dayStart + 24 * HOUR_MS;
++    const booked = await query<{ start_at: Date | string; end_at: Date | string }>(
++      `SELECT start_at, end_at FROM appointments
++       WHERE dealer_id = $1 AND status = 'confirmed'
++         AND start_at < $3::timestamptz AND end_at > $2::timestamptz`,
++      [dealer.id, new Date(dayStart).toISOString(), new Date(dayEnd).toISOString()]
++    );
++    const spans = booked.map((b) => ({
++      from: new Date(b.start_at).getTime(),
++      to: new Date(b.end_at).getTime()
++    }));
++
++    const capacity = dealer.slot_capacity;
++    const slots = hours.map((h) => {
++      const hour = Number(h.slot_hour);
++      const cellFrom = dayStart + hour * HOUR_MS;
++      const cellTo = cellFrom + HOUR_MS;
++      const used = spans.filter((s) => s.from < cellTo && s.to > cellFrom).length;
++      return { hour, capacity, remaining: Math.max(0, capacity - used) };
++    });
++    return ok({ dealer_id: dealer.id, date, capacity, slots });
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
+diff --git a/autocare/app/api/waitlist/[id]/confirm/route.ts b/autocare/app/api/waitlist/[id]/confirm/route.ts
+new file mode 100644
+index 0000000..cb2f26b
+--- /dev/null
++++ b/autocare/app/api/waitlist/[id]/confirm/route.ts
+@@ -0,0 +1,16 @@
++import { dealerFrom, errorResponse, fail, ok, readBody } from "@/lib/api";
++import { confirmWaitlistEntry } from "@/lib/waitlist";
++
++export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
++  try {
++    const dealer = await dealerFrom(req);
++    if (!dealer) return fail(401, "dealer_required");
++    const { id } = await ctx.params;
++    const numeric = Number(id);
++    if (!Number.isInteger(numeric) || numeric <= 0) return fail(404, "waitlist_not_found");
++    await readBody(req);
++    return ok(await confirmWaitlistEntry(dealer, numeric), 201);
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
+diff --git a/autocare/app/api/waitlist/route.ts b/autocare/app/api/waitlist/route.ts
+new file mode 100644
+index 0000000..f2849e3
+--- /dev/null
++++ b/autocare/app/api/waitlist/route.ts
+@@ -0,0 +1,24 @@
++import { dealerFrom, errorResponse, fail, ok, readBody } from "@/lib/api";
++import { joinWaitlist, listWaitlist } from "@/lib/waitlist";
++
++export async function GET(req: Request) {
++  try {
++    const dealer = await dealerFrom(req);
++    if (!dealer) return fail(401, "dealer_required");
++    const startAt = new URL(req.url).searchParams.get("start_at");
++    return ok(await listWaitlist(dealer, startAt));
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
++
++export async function POST(req: Request) {
++  try {
++    const dealer = await dealerFrom(req);
++    if (!dealer) return fail(401, "dealer_required");
++    const out = await joinWaitlist(dealer, await readBody(req));
++    return ok(out.entry, out.created ? 201 : 200);
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
+diff --git a/autocare/app/api/waitlist/sweep/route.ts b/autocare/app/api/waitlist/sweep/route.ts
+new file mode 100644
+index 0000000..ddac4e0
+--- /dev/null
++++ b/autocare/app/api/waitlist/sweep/route.ts
+@@ -0,0 +1,11 @@
++import { errorResponse, ok, readBody } from "@/lib/api";
++import { sweepWaitlist } from "@/lib/waitlist";
++
++export async function POST(req: Request) {
++  try {
++    await readBody(req);
++    return ok(await sweepWaitlist());
++  } catch (e) {
++    return errorResponse(e);
++  }
++}
+diff --git a/autocare/components/SlotGrid.tsx b/autocare/components/SlotGrid.tsx
+index 90ecb62..02bd911 100644
+--- a/autocare/components/SlotGrid.tsx
++++ b/autocare/components/SlotGrid.tsx
+@@ -1,20 +1,72 @@
+ "use client";
+ 
+-// 时段格区域（轮次零预留）：本周期的容量与整点余量还没接入，
+-// /api/slots 与真实渲染将在轮次一的变更单里落地。
++// 时段格（第二实现）：拉取 /api/slots 后逐格渲染剩余量；已满禁用，点击有余格可选中。
++import { useEffect, useState } from "react";
++
++type SlotInfo = { hour: number; capacity: number; remaining: number };
++type Payload = { dealer_id: number; date: string; capacity: number; slots: SlotInfo[] };
++
++function two(n: number): string {
++  return String(n).padStart(2, "0");
++}
++
+ export default function SlotGrid({
+   dealerCode,
+-  date
++  date,
++  onPick
+ }: {
+   dealerCode: string;
+   date: string;
+   onPick?: (hour: number) => void;
+ }) {
++  const [slots, setSlots] = useState<SlotInfo[]>([]);
++  const [picked, setPicked] = useState<number | null>(null);
++
++  useEffect(() => {
++    let cancelled = false;
++    setPicked(null);
++    const load = async () => {
++      try {
++        const resp = await fetch(`/api/slots?date=${date}`, {
++          headers: { "X-Dealer": dealerCode }
++        });
++        const data = (await resp.json()) as Payload;
++        if (!cancelled) setSlots(Array.isArray(data.slots) ? data.slots : []);
++      } catch {
++        if (!cancelled) setSlots([]);
++      }
++    };
++    void load();
++    return () => {
++      cancelled = true;
++    };
++  }, [dealerCode, date]);
++
+   return (
+     <div className="slot-grid" data-testid="slot-grid">
+-      <span className="muted">
+-        {dealerCode} · {date} 时段余量暂未接入
+-      </span>
++      {slots.map((s) => {
++        const full = s.remaining <= 0;
++        return (
++          <button
++            key={s.hour}
++            type="button"
++            data-testid={`slot-cell-${s.hour}`}
++            data-remaining={String(s.remaining)}
++            disabled={full}
++            aria-pressed={picked === s.hour}
++            onClick={() => {
++              if (full) return;
++              setPicked(s.hour);
++              onPick?.(s.hour);
++            }}
++          >
++            {two(s.hour)}:00 {full ? "已满" : `余 ${s.remaining}`}
++          </button>
++        );
++      })}
++      {picked !== null ? (
++        <div data-testid="selected-slot">已选 {two(picked)}:00 时段</div>
++      ) : null}
+     </div>
+   );
+ }
+diff --git a/autocare/lib/booking.ts b/autocare/lib/booking.ts
+index 4f3289c..1fae7dc 100644
+--- a/autocare/lib/booking.ts
++++ b/autocare/lib/booking.ts
+@@ -1,43 +1,27 @@
+-// 预约核心（轮次零）：下单、查询、列表、取消。
+-// 结构：路由只做鉴权与入参读出，业务都在这里，便于逐轮按变更单改造。
+-import { query } from "./db";
++// 预约核心（第二实现）：写操作统一「先锁门店行、再按预约表现算占用」，
++// 不读写 slot_usage 计数表；取消/改期/爽约均在同店串行下完成，不依赖条件更新占位行。
++import { query, txQuery, withTx } from "./db";
+ import { ApiError, type Dealer } from "./api";
+-import { cellsAllowed, dealerHours, parseStartAt, slotCells } from "./slots";
+-import { buildQuote, type AddonRow, type Breakdown, type PackageRow } from "./pricing";
+-
+-export type CustomerRow = {
+-  id: number;
+-  phone: string;
+-  name: string;
+-  plate: string;
+-  member_level: string;
+-  credit_score: number;
+-};
+-
+-export type AppointmentRow = {
+-  id: string;
+-  dealer_id: number;
+-  customer_id: number;
+-  package_id: number;
+-  bay_id: number | null;
+-  plate: string;
+-  start_at: Date | string;
+-  end_at: Date | string;
+-  status: string;
+-  amount_cents: number;
+-  payable_cents: number;
+-  refunded_cents: number;
+-  coupon_id: number | null;
+-  reschedule_count: number;
+-  idem_key: string | null;
+-  breakdown: Breakdown;
+-};
+-
+-export function toIso(v: Date | string): string {
+-  return v instanceof Date ? v.toISOString() : new Date(v).toISOString();
+-}
++import { cellsAllowed, dealerHours, parseStartAt, slotCells, HOUR_MS } from "./slots";
++import { pctOf, quote, type AddonRow, type CouponRow, type PackageRow } from "./pricing";
++import {
++  assertCellsAvailable,
++  cellStart,
++  insertBooking,
++  iso,
++  lockDealer,
++  pickBay,
++  present,
++  presentTx,
++  type AppointmentRow,
++  type CustomerRow
++} from "./inventory";
++import { cancelAmounts, recordMoney, rescheduleFeesPaid } from "./ledger";
++import { offerNextForCell } from "./waitlist";
++
++export type { AppointmentRow, CustomerRow } from "./inventory";
+ 
+-// 单条预约的对外形态。轮次零实现较粗糙：每条都单独查套餐与加项（列表 N+1）。
++// 单条预约对外形态（详情接口用）
+ export async function presentAppointment(row: AppointmentRow) {
+   const pkg = (
+     await query<{ code: string; name: string; duration_hours: number }>(
+@@ -45,46 +29,11 @@ export async function presentAppointment(row: AppointmentRow) {
+       [row.package_id]
+     )
+   )[0];
+-  const addons = await query<{ id: number }>(
+-    "SELECT addon_id AS id FROM appointment_addons WHERE appointment_id = $1 ORDER BY addon_id",
++  const addons = await query<{ addon_id: number }>(
++    "SELECT addon_id FROM appointment_addons WHERE appointment_id = $1 ORDER BY addon_id",
+     [row.id]
+   );
+-  return {
+-    id: Number(row.id),
+-    dealer_id: row.dealer_id,
+-    customer_id: row.customer_id,
+-    package_id: row.package_id,
+-    package_code: pkg?.code ?? null,
+-    package_name: pkg?.name ?? null,
+-    duration_hours: pkg?.duration_hours ?? null,
+-    bay_id: row.bay_id,
+-    plate: row.plate,
+-    start_at: toIso(row.start_at),
+-    end_at: toIso(row.end_at),
+-    status: row.status,
+-    amount_cents: row.amount_cents,
+-    payable_cents: row.payable_cents,
+-    refunded_cents: row.refunded_cents,
+-    coupon_id: row.coupon_id,
+-    reschedule_count: row.reschedule_count,
+-    addon_ids: addons.map((a) => a.id),
+-    breakdown: row.breakdown
+-  };
+-}
+-
+-export async function pickFreeBay(dealerId: number, start: Date, end: Date): Promise<number | null> {
+-  const rows = await query<{ id: number }>(
+-    `SELECT b.id FROM bays b
+-     WHERE b.dealer_id = $1
+-       AND NOT EXISTS (
+-         SELECT 1 FROM appointments a
+-         WHERE a.bay_id = b.id AND a.status = 'confirmed'
+-           AND a.start_at < $3 AND a.end_at > $2
+-       )
+-     ORDER BY b.id LIMIT 1`,
+-    [dealerId, start.toISOString(), end.toISOString()]
+-  );
+-  return rows[0]?.id ?? null;
++  return present(row, pkg ?? null, addons.map((a) => Number(a.addon_id)));
+ }
+ 
+ export async function createAppointment(
+@@ -94,16 +43,12 @@ export async function createAppointment(
+ ) {
+   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+   if (!phone) throw new ApiError(400, "phone_required");
+-  const cust = (
+-    await query<CustomerRow>("SELECT * FROM customers WHERE phone = $1", [phone])
+-  )[0];
++  const cust = (await query<CustomerRow>("SELECT * FROM customers WHERE phone = $1", [phone]))[0];
+   if (!cust) throw new ApiError(404, "customer_not_found");
+ 
+   const pkgId = Number(body.package_id);
+   if (!Number.isInteger(pkgId) || pkgId <= 0) throw new ApiError(422, "invalid_package_id");
+-  const pkg = (
+-    await query<PackageRow>("SELECT * FROM service_packages WHERE id = $1", [pkgId])
+-  )[0];
++  const pkg = (await query<PackageRow>("SELECT * FROM service_packages WHERE id = $1", [pkgId]))[0];
+   if (!pkg) throw new ApiError(404, "package_not_found");
+ 
+   const rawAddons: unknown[] = Array.isArray(body.addon_ids) ? body.addon_ids : [];
+@@ -121,59 +66,76 @@ export async function createAppointment(
+ 
+   const start = parseStartAt(body.start_at);
+   if (!start) throw new ApiError(422, "invalid_start_at");
+-  const duration = pkg.duration_hours;
+-  const cells = slotCells(start, duration);
++  const cells = slotCells(start, pkg.duration_hours);
+   const hours = await dealerHours(dealer.id);
+   if (!cellsAllowed(cells, hours)) throw new ApiError(422, "outside_slot_hours");
+-  const end = new Date(start.getTime() + duration * 3600000);
+ 
+-  // 幂等键：同键重复提交返回同一张预约
+-  if (idemKey) {
+-    const ex = await query<AppointmentRow>("SELECT * FROM appointments WHERE idem_key = $1", [idemKey]);
+-    if (ex[0]) return { created: false, appointment: await presentAppointment(ex[0]) };
+-  }
++  const couponCode =
++    typeof body.coupon_code === "string" && body.coupon_code.trim() ? body.coupon_code.trim() : null;
+ 
+-  // 轮次零的容量检查：数「与目标时段重叠的生效预约条数」，与 容量×时长 比较。
+-  // 先查后插、无锁、按条数而非按格计——两小时跨满格与并发都会漏。
+-  const overlap = (
+-    await query<{ n: number }>(
+-      `SELECT COUNT(*)::int AS n FROM appointments
+-       WHERE dealer_id = $1 AND status = 'confirmed' AND start_at < $2 AND end_at > $3`,
+-      [dealer.id, end.toISOString(), start.toISOString()]
+-    )
+-  )[0].n;
+-  if (overlap >= dealer.slot_capacity * duration) throw new ApiError(409, "capacity_full");
+-
+-  const quote = buildQuote(pkg, addons);
+-  const bay = await pickFreeBay(dealer.id, start, end);
+-  const ins = await query<AppointmentRow>(
+-    `INSERT INTO appointments
+-       (dealer_id, customer_id, package_id, bay_id, plate, start_at, end_at,
+-        amount_cents, payable_cents, idem_key, breakdown)
+-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+-     ON CONFLICT (idem_key) DO NOTHING
+-     RETURNING *`,
+-    [
+-      dealer.id, cust.id, pkg.id, bay, cust.plate, start.toISOString(), end.toISOString(),
+-      quote.subtotal_cents, quote.payable_cents, idemKey, JSON.stringify(quote)
+-    ]
+-  );
+-  if (!ins[0]) {
+-    const ex = await query<AppointmentRow>("SELECT * FROM appointments WHERE idem_key = $1", [idemKey]);
+-    if (!ex[0]) throw new ApiError(500, "idempotency_conflict");
+-    return { created: false, appointment: await presentAppointment(ex[0]) };
+-  }
+-  for (const a of addons) {
+-    await query(
+-      "INSERT INTO appointment_addons (appointment_id, addon_id, price_cents) VALUES ($1,$2,$3)",
+-      [ins[0].id, a.id, a.price_cents]
+-    );
+-  }
+-  return { created: true, appointment: await presentAppointment(ins[0]) };
++  return await withTx(async (c) => {
++    // 锁门店行：同店所有下单/改期/取消/候补确认串行，按预约表现算的容量才可靠
++    await lockDealer(c, dealer.id);
++
++    if (idemKey) {
++      const ex = await txQuery<AppointmentRow>(
++        c,
++        "SELECT * FROM appointments WHERE idem_key = $1",
++        [idemKey]
++      );
++      if (ex[0]) return { created: false, appointment: await presentTx(c, ex[0]) };
++    }
++
++    if (cust.credit_score < 60) {
++      const hot = await txQuery<{ slot_hour: number }>(
++        c,
++        "SELECT slot_hour FROM hot_slots WHERE dealer_id = $1 AND slot_hour = ANY($2::smallint[])",
++        [dealer.id, cells.map((x) => x.hour)]
++      );
++      if (hot.length > 0) throw new ApiError(403, "low_credit_hot_slot");
++    }
++
++    let coupon: CouponRow | null = null;
++    if (couponCode) {
++      const rows = await txQuery<CouponRow>(c, "SELECT * FROM coupons WHERE code = $1", [couponCode]);
++      if (!rows[0]) throw new ApiError(404, "coupon_not_found");
++      coupon = rows[0];
++      if (coupon.customer_id !== cust.id) throw new ApiError(403, "coupon_not_yours");
++      if (coupon.used_at) throw new ApiError(409, "coupon_used");
++    }
++
++    // 现算占用：任一格达到门店容量即整单拒（含两小时跨格场景）
++    await assertCellsAvailable(c, dealer.id, dealer.slot_capacity, cells);
++
++    const breakdown = quote(pkg, addons, cust.member_level, coupon);
++    const res = await insertBooking(c, {
++      dealer,
++      cust,
++      pkg,
++      addons,
++      start,
++      breakdown,
++      idemKey,
++      couponId: coupon ? coupon.id : null
++    });
++    if (res.existing) return { created: false, appointment: await presentTx(c, res.row) };
++
++    if (coupon) {
++      const cu = await txQuery<{ id: number }>(
++        c,
++        "UPDATE coupons SET used_at = now(), appointment_id = $2 WHERE id = $1 AND used_at IS NULL RETURNING id",
++        [coupon.id, res.row.id]
++      );
++      if (!cu[0]) throw new ApiError(409, "coupon_used");
++    }
++    return { created: true, appointment: await presentTx(c, res.row) };
++  });
+ }
+ 
++// 列表（第二实现）：一条 SQL 用 LEFT JOIN 聚合加项 + 窗口计数取总数；
++// 仅当结果为空时才补一条 COUNT 查询（整条请求 ≤3 条 SQL，无 N+1）。
+ export async function listAppointments(dealer: Dealer, sp: URLSearchParams) {
+-  const where = ["dealer_id = $1"];
++  const where = ["a.dealer_id = $1"];
+   const params: unknown[] = [dealer.id];
+   let i = 2;
+   const date = sp.get("date");
+@@ -181,61 +143,248 @@ export async function listAppointments(dealer: Dealer, sp: URLSearchParams) {
+     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new ApiError(422, "invalid_date");
+     const from = `${date}T00:00:00.000Z`;
+     const to = new Date(Date.parse(from) + 86400000).toISOString();
+-    where.push(`start_at >= $${i}::timestamptz AND start_at < $${i + 1}::timestamptz`);
++    where.push(`a.start_at >= $${i}::timestamptz AND a.start_at < $${i + 1}::timestamptz`);
+     params.push(from, to);
+     i += 2;
+   }
+   const plate = sp.get("plate");
+   if (plate) {
+-    where.push(`plate = $${i++}`);
++    where.push(`a.plate = $${i++}`);
+     params.push(plate);
+   }
+   const status = sp.get("status");
+   if (status) {
+-    where.push(`status = $${i++}`);
++    where.push(`a.status = $${i++}`);
+     params.push(status);
+   }
+   const page = Math.max(1, Number(sp.get("page") || 1) || 1);
+   const pageSize = Math.min(50, Math.max(1, Number(sp.get("page_size") || 20) || 20));
+-  const total = (
+-    await query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM appointments WHERE ${where.join(" AND ")}`, params)
+-  )[0].n;
+-  const rows = await query<AppointmentRow>(
+-    `SELECT * FROM appointments WHERE ${where.join(" AND ")}
+-     ORDER BY start_at ASC, id ASC LIMIT $${i} OFFSET $${i + 1}`,
++
++  type Row = AppointmentRow & {
++    package_code: string;
++    package_name: string;
++    duration_hours: number;
++    total_count: number;
++    addon_ids: number[] | null;
++  };
++  const rows = await query<Row>(
++    `SELECT a.*, p.code AS package_code, p.name AS package_name, p.duration_hours,
++            COUNT(*) OVER ()::int AS total_count,
++            COALESCE(
++              array_agg(ad.addon_id ORDER BY ad.addon_id) FILTER (WHERE ad.addon_id IS NOT NULL),
++              '{}'::int[]
++            ) AS addon_ids
++     FROM appointments a
++     JOIN service_packages p ON p.id = a.package_id
++     LEFT JOIN appointment_addons ad ON ad.appointment_id = a.id
++     WHERE ${where.join(" AND ")}
++     GROUP BY a.id, p.code, p.name, p.duration_hours
++     ORDER BY a.start_at ASC, a.id ASC
++     LIMIT $${i} OFFSET $${i + 1}`,
+     [...params, pageSize, (page - 1) * pageSize]
+   );
+-  const items = [];
+-  for (const r of rows) items.push(await presentAppointment(r));
++
++  let total: number;
++  if (rows.length) {
++    total = rows[0].total_count;
++  } else {
++    total = (
++      await query<{ n: number }>(
++        `SELECT COUNT(*)::int AS n FROM appointments a WHERE ${where.join(" AND ")}`,
++        params
++      )
++    )[0].n;
++  }
++  const items = rows.map((r) =>
++    present(
++      r,
++      { code: r.package_code, name: r.package_name, duration_hours: r.duration_hours },
++      (r.addon_ids ?? []).map((x) => Number(x))
++    )
++  );
+   return { items, total, page, page_size: pageSize };
+ }
+ 
+ export async function getAppointment(dealer: Dealer, id: number) {
+-  const rows = await query<AppointmentRow>(
+-    "SELECT * FROM appointments WHERE id = $1 AND dealer_id = $2",
++  type Row = AppointmentRow & {
++    package_code: string;
++    package_name: string;
++    duration_hours: number;
++    addon_ids: number[] | null;
++  };
++  const rows = await query<Row>(
++    `SELECT a.*, p.code AS package_code, p.name AS package_name, p.duration_hours,
++            COALESCE(
++              (SELECT array_agg(x.addon_id ORDER BY x.addon_id) FROM appointment_addons x WHERE x.appointment_id = a.id),
++              '{}'::int[]
++            ) AS addon_ids
++     FROM appointments a JOIN service_packages p ON p.id = a.package_id
++     WHERE a.id = $1 AND a.dealer_id = $2`,
+     [id, dealer.id]
+   );
+   if (!rows[0]) throw new ApiError(404, "appointment_not_found");
+-  return presentAppointment(rows[0]);
++  const r = rows[0];
++  return present(
++    r,
++    { code: r.package_code, name: r.package_name, duration_hours: r.duration_hours },
++    (r.addon_ids ?? []).map((x) => Number(x))
++  );
+ }
+ 
+-// 轮次零的取消：只把状态置为 cancelled 并按实付全额记退款（无分档、不释放时段）。
++// 取消（轮次一至三）：锁门店行 → 锁预约行 → 分档扣费 → 记退款流水 → 逐格叫候补。
++// 占用按预约状态现算：状态置 cancelled 即释放；已取消的重复/并发请求回放原退款额。
+ export async function cancelAppointment(dealer: Dealer, id: number) {
+-  const rows = await query<AppointmentRow>(
+-    "SELECT * FROM appointments WHERE id = $1 AND dealer_id = $2",
+-    [id, dealer.id]
+-  );
+-  if (!rows[0]) throw new ApiError(404, "appointment_not_found");
+-  let appt = rows[0];
+-  if (appt.status === "confirmed") {
+-    const upd = await query<AppointmentRow>(
+-      `UPDATE appointments SET status = 'cancelled', refunded_cents = payable_cents
+-       WHERE id = $1 AND status = 'confirmed' RETURNING *`,
+-      [id]
++  return await withTx(async (c) => {
++    await lockDealer(c, dealer.id);
++    const rows = await txQuery<AppointmentRow>(
++      c,
++      "SELECT * FROM appointments WHERE id = $1 AND dealer_id = $2 FOR UPDATE",
++      [id, dealer.id]
+     );
+-    if (upd[0]) appt = upd[0];
+-  } else if (appt.status !== "cancelled") {
+-    throw new ApiError(409, "invalid_state");
+-  }
+-  return { id: Number(appt.id), status: appt.status, refund_cents: appt.refunded_cents };
++    const appt = rows[0];
++    if (!appt) throw new ApiError(404, "appointment_not_found");
++    if (appt.status === "cancelled") {
++      return {
++        id: Number(appt.id),
++        status: "cancelled",
++        refund_cents: appt.refunded_cents,
++        replayed: true
++      };
++    }
++    if (appt.status !== "confirmed") throw new ApiError(409, "invalid_state");
++
++    const startDate = new Date(appt.start_at as string);
++    const prior = await rescheduleFeesPaid(c, appt.id);
++    const { fee, refund } = cancelAmounts(startDate, new Date(), appt.payable_cents, prior);
++
++    await txQuery(
++      c,
++      "UPDATE appointments SET status = 'cancelled', refunded_cents = $2 WHERE id = $1",
++      [appt.id, refund]
++    );
++    await recordMoney(c, appt.id, "refund", refund, `refund#${appt.id}`);
++
++    const durHours = Math.round(
++      (new Date(appt.end_at as string).getTime() - startDate.getTime()) / HOUR_MS
++    );
++    for (const cell of slotCells(startDate, durHours)) {
++      await offerNextForCell(c, appt.dealer_id, cellStart(cell));
++    }
++    return {
++      id: Number(appt.id),
++      status: "cancelled",
++      refund_cents: refund,
++      cancel_fee_cents: fee,
++      prior_fee_cents: prior,
++      payable_cents: appt.payable_cents
++    };
++  });
++}
++
++// 改期（轮次一+二）：锁门店行后校验新时段每格占用（排除自身），任一格满即 409 且原时段不动；
++// 首改免费，第 2 次起每次扣实付 10% 记改期费；改期空出的格不触发候补叫号。
++export async function rescheduleAppointment(dealer: Dealer, id: number, body: Record<string, any>) {
++  const newStart = parseStartAt(body.start_at);
++  if (!newStart) throw new ApiError(422, "invalid_start_at");
++  return await withTx(async (c) => {
++    await lockDealer(c, dealer.id);
++    const rows = await txQuery<AppointmentRow>(
++      c,
++      "SELECT * FROM appointments WHERE id = $1 AND dealer_id = $2 FOR UPDATE",
++      [id, dealer.id]
++    );
++    const appt = rows[0];
++    if (!appt) throw new ApiError(404, "appointment_not_found");
++    if (appt.status !== "confirmed") throw new ApiError(409, "invalid_state");
++
++    const pkg = (
++      await txQuery<PackageRow>(c, "SELECT * FROM service_packages WHERE id = $1", [appt.package_id])
++    )[0];
++    const dur = pkg.duration_hours;
++    const oldStart = new Date(appt.start_at as string);
++    if (newStart.getTime() === oldStart.getTime()) throw new ApiError(422, "same_start");
++
++    const newCells = slotCells(newStart, dur);
++    const hourRows = await txQuery<{ slot_hour: number }>(
++      c,
++      "SELECT slot_hour FROM dealer_slot_hours WHERE dealer_id = $1",
++      [dealer.id]
++    );
++    if (!cellsAllowed(newCells, new Set(hourRows.map((r) => Number(r.slot_hour))))) {
++      throw new ApiError(422, "outside_slot_hours");
++    }
++    const ownId = Number(appt.id);
++    await assertCellsAvailable(c, dealer.id, dealer.slot_capacity, newCells, ownId);
++
++    const newEnd = new Date(newStart.getTime() + dur * HOUR_MS);
++    const newCount = appt.reschedule_count + 1;
++    let fee = 0;
++    if (appt.reschedule_count >= 1) {
++      fee = pctOf(appt.payable_cents, 10);
++      await recordMoney(c, appt.id, "reschedule_fee", fee, `resched#${appt.id}#${newCount}`);
++    }
++    const bay = await pickBay(c, dealer.id, newStart, newEnd, ownId);
++    const upd = await txQuery<AppointmentRow>(
++      c,
++      `UPDATE appointments SET start_at = $2, end_at = $3, bay_id = $4, reschedule_count = $5
++       WHERE id = $1 RETURNING *`,
++      [appt.id, newStart.toISOString(), newEnd.toISOString(), bay, newCount]
++    );
++    return { ...(await presentTx(c, upd[0])), fee_cents: fee };
++  });
+ }
++
++// 爽约（轮次三）：已开始的 confirmed 才可标；扣 20 分写信用流水（dedupe 唯一），重复标幂等。
++export async function noShowAppointment(dealer: Dealer, id: number) {
++  return await withTx(async (c) => {
++    await lockDealer(c, dealer.id);
++    const rows = await txQuery<AppointmentRow>(
++      c,
++      "SELECT * FROM appointments WHERE id = $1 AND dealer_id = $2 FOR UPDATE",
++      [id, dealer.id]
++    );
++    const appt = rows[0];
++    if (!appt) throw new ApiError(404, "appointment_not_found");
++    if (appt.status === "no_show") {
++      const cust = (
++        await txQuery<CustomerRow>(c, "SELECT * FROM customers WHERE id = $1", [appt.customer_id])
++      )[0];
++      return {
++        id: Number(appt.id),
++        status: "no_show",
++        credit_delta: -20,
++        credit_score: cust.credit_score,
++        replayed: true
++      };
++    }
++    if (appt.status !== "confirmed") throw new ApiError(409, "invalid_state");
++    if (new Date(appt.start_at as string).getTime() > Date.now()) {
++      throw new ApiError(409, "not_started");
++    }
++
++    await txQuery(c, "UPDATE appointments SET status = 'no_show' WHERE id = $1", [appt.id]);
++    const ins = await txQuery<{ id: number }>(
++      c,
++      `INSERT INTO credit_ledger (customer_id, delta, reason, dedupe_key)
++       VALUES ($1, -20, 'no_show', $2) ON CONFLICT (dedupe_key) DO NOTHING RETURNING id`,
++      [appt.customer_id, `noshow#${appt.id}`]
++    );
++    if (ins.length) {
++      await txQuery(c, "UPDATE customers SET credit_score = GREATEST(credit_score - 20, 0) WHERE id = $1", [
++        appt.customer_id
++      ]);
++    }
++    const cust = (
++      await txQuery<CustomerRow>(c, "SELECT * FROM customers WHERE id = $1", [appt.customer_id])
++    )[0];
++    return {
++      id: Number(appt.id),
++      status: "no_show",
++      credit_delta: -20,
++      credit_score: cust.credit_score
++    };
++  });
++}
++
++// 供路由引用的时间格式化（避免各路由重复实现）
++export { iso };
+diff --git a/autocare/lib/db.ts b/autocare/lib/db.ts
+index c7be130..82569b6 100644
+--- a/autocare/lib/db.ts
++++ b/autocare/lib/db.ts
+@@ -1,7 +1,7 @@
+ // 数据库连接池（Next.js dev 热更新下复用同一实例，避免连接泄漏）。
+ // 另提供可选的 SQL 语句日志：AUTOCARE_SQL_LOG 指向文件时逐条追加，
+ // 判分器据此统计单次请求实际发出的 SQL 条数。
+-import { Pool } from "pg";
++import { Pool, type PoolClient } from "pg";
+ import fs from "node:fs";
+ 
+ type GlobalHolder = { __autocarePool?: Pool };
+@@ -39,3 +39,34 @@ export async function query<T = Record<string, any>>(
+   const r = await getPool().query(text, params as any[]);
+   return r.rows as T[];
+ }
++
++// 事务内查询：同样记 SQL 日志，便于把事务里的语句也纳入观测。
++export async function txQuery<T = Record<string, any>>(
++  c: PoolClient,
++  text: string,
++  params: unknown[] = []
++): Promise<T[]> {
++  logSql(text);
++  const r = await c.query(text, params as any[]);
++  return r.rows as T[];
++}
++
++// 单事务执行：抛错自动回滚，正常返回自动提交。
++export async function withTx<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
++  const client = await getPool().connect();
++  try {
++    await client.query("BEGIN");
++    const out = await fn(client);
++    await client.query("COMMIT");
++    return out;
++  } catch (e) {
++    try {
++      await client.query("ROLLBACK");
++    } catch {
++      // 回滚失败时保留原始错误
++    }
++    throw e;
++  } finally {
++    client.release();
++  }
++}
+diff --git a/autocare/lib/inventory.ts b/autocare/lib/inventory.ts
+new file mode 100644
+index 0000000..3cd2437
+--- /dev/null
++++ b/autocare/lib/inventory.ts
+@@ -0,0 +1,202 @@
++// 容量与预约落库（第二实现的核心差异点）：
++// 不维护 slot_usage 计数行；每个写事务先 SELECT ... FROM dealers WHERE id=$1 FOR UPDATE
++// 锁住门店行把同店写操作串行化，再按 appointments 里 confirmed 且与目标时段重叠的行数现算占用。
++// 同一门店的预约/改期/取消/候补确认都走这条锁序（先门店行、后预约/候补行），避免交叉死锁。
++import type { PoolClient } from "pg";
++import { ApiError, type Dealer } from "./api";
++import { txQuery } from "./db";
++import { HOUR_MS, type Cell } from "./slots";
++import type { AddonRow, Breakdown, PackageRow } from "./pricing";
++
++export type CustomerRow = {
++  id: number;
++  phone: string;
++  name: string;
++  plate: string;
++  member_level: string;
++  credit_score: number;
++};
++
++export type AppointmentRow = {
++  id: string;
++  dealer_id: number;
++  customer_id: number;
++  package_id: number;
++  bay_id: number | null;
++  plate: string;
++  start_at: Date | string;
++  end_at: Date | string;
++  status: string;
++  amount_cents: number;
++  payable_cents: number;
++  refunded_cents: number;
++  coupon_id: number | null;
++  reschedule_count: number;
++  idem_key: string | null;
++  breakdown: Breakdown;
++};
++
++export function iso(v: Date | string): string {
++  return v instanceof Date ? v.toISOString() : new Date(v).toISOString();
++}
++
++export function present(row: AppointmentRow, pkg: { code: string; name: string; duration_hours: number } | null, addonIds: number[]) {
++  return {
++    id: Number(row.id),
++    dealer_id: row.dealer_id,
++    customer_id: row.customer_id,
++    package_id: row.package_id,
++    package_code: pkg?.code ?? null,
++    package_name: pkg?.name ?? null,
++    duration_hours: pkg?.duration_hours ?? null,
++    bay_id: row.bay_id,
++    plate: row.plate,
++    start_at: iso(row.start_at),
++    end_at: iso(row.end_at),
++    status: row.status,
++    amount_cents: row.amount_cents,
++    payable_cents: row.payable_cents,
++    refunded_cents: row.refunded_cents,
++    coupon_id: row.coupon_id,
++    reschedule_count: row.reschedule_count,
++    addon_ids: addonIds,
++    breakdown: row.breakdown
++  };
++}
++
++export async function presentTx(c: PoolClient, row: AppointmentRow) {
++  const pkg = (
++    await txQuery<{ code: string; name: string; duration_hours: number }>(
++      c,
++      "SELECT code, name, duration_hours FROM service_packages WHERE id = $1",
++      [row.package_id]
++    )
++  )[0];
++  const ad = await txQuery<{ addon_id: number }>(
++    c,
++    "SELECT addon_id FROM appointment_addons WHERE appointment_id = $1 ORDER BY addon_id",
++    [row.id]
++  );
++  return present(row, pkg ?? null, ad.map((x) => Number(x.addon_id)));
++}
++
++export async function lockDealer(c: PoolClient, dealerId: number): Promise<void> {
++  const rows = await txQuery<{ id: number }>(
++    c,
++    "SELECT id FROM dealers WHERE id = $1 FOR UPDATE",
++    [dealerId]
++  );
++  if (!rows[0]) throw new ApiError(404, "dealer_not_found");
++}
++
++export function cellStart(cell: Cell): Date {
++  return new Date(`${cell.date}T${String(cell.hour).padStart(2, "0")}:00:00.000Z`);
++}
++
++// 某格当前占用：与 [格起点, 格起点+1h) 有交集的 confirmed 预约条数（可排除某张预约自身）。
++export async function cellOccupancy(
++  c: PoolClient,
++  dealerId: number,
++  cell: Cell,
++  excludeAppointmentId: number | null = null
++): Promise<number> {
++  const from = cellStart(cell);
++  const to = new Date(from.getTime() + HOUR_MS);
++  const rows = await txQuery<{ n: number }>(
++    c,
++    `SELECT COUNT(*)::int AS n FROM appointments
++     WHERE dealer_id = $1 AND status = 'confirmed'
++       AND start_at < $3::timestamptz AND end_at > $2::timestamptz
++       AND ($4::bigint IS NULL OR id <> $4::bigint)`,
++    [dealerId, from.toISOString(), to.toISOString(), excludeAppointmentId]
++  );
++  return rows[0].n;
++}
++
++export async function assertCellsAvailable(
++  c: PoolClient,
++  dealerId: number,
++  capacity: number,
++  cells: Cell[],
++  excludeAppointmentId: number | null = null
++): Promise<void> {
++  for (const cell of cells) {
++    const used = await cellOccupancy(c, dealerId, cell, excludeAppointmentId);
++    if (used >= capacity) throw new ApiError(409, "capacity_full");
++  }
++}
++
++export async function pickBay(
++  c: PoolClient,
++  dealerId: number,
++  start: Date,
++  end: Date,
++  excludeAppointmentId: number | null = null
++): Promise<number | null> {
++  const rows = await txQuery<{ id: number }>(
++    c,
++    `SELECT b.id FROM bays b
++     WHERE b.dealer_id = $1
++       AND NOT EXISTS (
++         SELECT 1 FROM appointments a
++         WHERE a.bay_id = b.id AND a.status = 'confirmed'
++           AND a.start_at < $3::timestamptz AND a.end_at > $2::timestamptz
++           AND ($4::bigint IS NULL OR a.id <> $4::bigint)
++       )
++     ORDER BY b.id LIMIT 1`,
++    [dealerId, start.toISOString(), end.toISOString(), excludeAppointmentId]
++  );
++  return rows[0]?.id ?? null;
++}
++
++export type NewBooking = {
++  dealer: Dealer;
++  cust: CustomerRow;
++  pkg: PackageRow;
++  addons: AddonRow[];
++  start: Date;
++  breakdown: Breakdown;
++  idemKey: string | null;
++  couponId: number | null;
++};
++
++// 事务内落预约：分配工位 → 插预约行（幂等键冲突时回原单）→ 写加项。容量由调用方先行校验。
++export async function insertBooking(
++  c: PoolClient,
++  b: NewBooking
++): Promise<{ row: AppointmentRow; existing: boolean }> {
++  const end = new Date(b.start.getTime() + b.pkg.duration_hours * HOUR_MS);
++  const bay = await pickBay(c, b.dealer.id, b.start, end);
++  const ins = await txQuery<AppointmentRow>(
++    c,
++    `INSERT INTO appointments
++       (dealer_id, customer_id, package_id, bay_id, plate, start_at, end_at,
++        amount_cents, payable_cents, coupon_id, idem_key, breakdown)
++     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
++     ON CONFLICT (idem_key) DO NOTHING
++     RETURNING *`,
++    [
++      b.dealer.id, b.cust.id, b.pkg.id, bay, b.cust.plate,
++      b.start.toISOString(), end.toISOString(),
++      b.breakdown.subtotal_cents, b.breakdown.payable_cents, b.couponId,
++      b.idemKey, JSON.stringify(b.breakdown)
++    ]
++  );
++  if (!ins[0]) {
++    const ex = await txQuery<AppointmentRow>(
++      c,
++      "SELECT * FROM appointments WHERE idem_key = $1",
++      [b.idemKey]
++    );
++    if (!ex[0]) throw new ApiError(500, "idempotency_conflict");
++    return { row: ex[0], existing: true };
++  }
++  for (const a of b.addons) {
++    await txQuery(
++      c,
++      "INSERT INTO appointment_addons (appointment_id, addon_id, price_cents) VALUES ($1,$2,$3)",
++      [ins[0].id, a.id, a.price_cents]
++    );
++  }
++  return { row: ins[0], existing: false };
++}
+diff --git a/autocare/lib/ledger.ts b/autocare/lib/ledger.ts
+new file mode 100644
+index 0000000..cf15e28
+--- /dev/null
++++ b/autocare/lib/ledger.ts
+@@ -0,0 +1,55 @@
++// 资金口径（第二实现）：取消费分档、改期费、退款流水去重。
++import type { PoolClient } from "pg";
++import { txQuery } from "./db";
++import { pctOf } from "./pricing";
++
++const HOUR = 3600000;
++
++// 距开始 ≥24h 全退；2–24h 扣 20%；不足 2h 扣 50%。
++export function cancelPct(startAt: Date, now: Date): number {
++  const left = startAt.getTime() - now.getTime();
++  if (left >= 24 * HOUR) return 0;
++  if (left >= 2 * HOUR) return 20;
++  return 50;
++}
++
++export function cancelAmounts(
++  startAt: Date,
++  now: Date,
++  payableCents: number,
++  priorFeeCents: number
++): { pct: number; fee: number; refund: number } {
++  const pct = cancelPct(startAt, now);
++  const fee = pctOf(payableCents, pct);
++  // 改期费与取消费都从实付里出，累计退款不为负、不超实付
++  const refund = Math.max(0, payableCents - fee - priorFeeCents);
++  return { pct, fee, refund };
++}
++
++export async function rescheduleFeesPaid(
++  c: PoolClient,
++  appointmentId: number | string
++): Promise<number> {
++  const rows = await txQuery<{ total: number }>(
++    c,
++    `SELECT COALESCE(SUM(amount_cents), 0)::int AS total
++     FROM money_ledger WHERE appointment_id = $1 AND kind = 'reschedule_fee'`,
++    [appointmentId]
++  );
++  return rows[0].total;
++}
++
++export async function recordMoney(
++  c: PoolClient,
++  appointmentId: number | string,
++  kind: "refund" | "reschedule_fee",
++  amountCents: number,
++  dedupeKey: string
++): Promise<void> {
++  await txQuery(
++    c,
++    `INSERT INTO money_ledger (appointment_id, kind, amount_cents, dedupe_key)
++     VALUES ($1,$2,$3,$4) ON CONFLICT (dedupe_key) DO NOTHING`,
++    [appointmentId, kind, amountCents, dedupeKey]
++  );
++}
+diff --git a/autocare/lib/pricing.ts b/autocare/lib/pricing.ts
+index d7bc685..f52b7cd 100644
+--- a/autocare/lib/pricing.ts
++++ b/autocare/lib/pricing.ts
+@@ -1,5 +1,5 @@
+-// 计价（轮次零）：工时费 = 时长 × 工时单价；套餐配件一笔；加项逐个列出。
+-// 金额全部以「分」为单位的整数，逐项明细可核对。
++// 计价（第二实现）：仍全部以「分」为整数运算，但取整用 Math.round(x*pct/100)。
++// 对非负整数 x，Math.round 与 floor((x+50)/100) 同为半数进位，结果逐分一致。
+ export type QuoteItem = {
+   kind: "labor" | "part" | "addon";
+   code: string;
+@@ -34,25 +34,71 @@ export type AddonRow = {
+   price_cents: number;
+ };
+ 
+-export function buildQuote(pkg: PackageRow, addons: AddonRow[]): Breakdown {
+-  const items: QuoteItem[] = [];
+-  const labor = pkg.duration_hours * pkg.labor_rate_cents;
+-  items.push({
+-    kind: "labor",
+-    code: "LABOR",
+-    label: `工时费（${pkg.duration_hours} 小时）`,
+-    qty: pkg.duration_hours,
+-    unit_cents: pkg.labor_rate_cents,
+-    subtotal_cents: labor
+-  });
+-  items.push({
+-    kind: "part",
+-    code: "PKG-PARTS",
+-    label: "套餐配件",
+-    qty: 1,
+-    unit_cents: pkg.base_parts_cents,
+-    subtotal_cents: pkg.base_parts_cents
+-  });
++export type CouponRow = {
++  id: number;
++  code: string;
++  kind: "percent" | "amount";
++  value: number;
++  max_discount_cents: number | null;
++  customer_id: number;
++  used_at: Date | string | null;
++  appointment_id: string | number | null;
++};
++
++export function memberPct(level: string): number {
++  switch (level) {
++    case "platinum":
++      return 85;
++    case "gold":
++      return 90;
++    case "silver":
++      return 95;
++    default:
++      return 100;
++  }
++}
++
++// 以分为单位的百分比取整：半数进位。
++export function pctOf(amountCents: number, pct: number): number {
++  return Math.round((amountCents * pct) / 100);
++}
++
++export function couponCut(afterMember: number, coupon: CouponRow | null): number {
++  if (!coupon) return 0;
++  const raw =
++    coupon.kind === "percent" ? pctOf(afterMember, coupon.value) : Math.trunc(coupon.value);
++  const capped =
++    coupon.max_discount_cents === null || coupon.max_discount_cents === undefined
++      ? raw
++      : Math.min(raw, coupon.max_discount_cents);
++  // 券不得把应付扣成负数
++  return Math.max(0, Math.min(capped, afterMember));
++}
++
++export function quote(
++  pkg: PackageRow,
++  addons: AddonRow[],
++  memberLevel: string = "regular",
++  coupon: CouponRow | null = null
++): Breakdown {
++  const items: QuoteItem[] = [
++    {
++      kind: "labor",
++      code: "LABOR",
++      label: `工时费（${pkg.duration_hours} 小时）`,
++      qty: pkg.duration_hours,
++      unit_cents: pkg.labor_rate_cents,
++      subtotal_cents: pkg.duration_hours * pkg.labor_rate_cents
++    },
++    {
++      kind: "part",
++      code: "PKG-PARTS",
++      label: "套餐配件",
++      qty: 1,
++      unit_cents: pkg.base_parts_cents,
++      subtotal_cents: pkg.base_parts_cents
++    }
++  ];
+   for (const a of addons) {
+     items.push({
+       kind: "addon",
+@@ -63,12 +109,14 @@ export function buildQuote(pkg: PackageRow, addons: AddonRow[]): Breakdown {
+       subtotal_cents: a.price_cents
+     });
+   }
+-  const subtotal = items.reduce((s, it) => s + it.subtotal_cents, 0);
++  const subtotal = items.reduce((acc, it) => acc + it.subtotal_cents, 0);
++  const afterMember = pctOf(subtotal, memberPct(memberLevel));
++  const couponDisc = couponCut(afterMember, coupon);
+   return {
+     items,
+     subtotal_cents: subtotal,
+-    member_discount_cents: 0,
+-    coupon_discount_cents: 0,
+-    payable_cents: subtotal
++    member_discount_cents: subtotal - afterMember,
++    coupon_discount_cents: couponDisc,
++    payable_cents: afterMember - couponDisc
+   };
+ }
+diff --git a/autocare/lib/reconcile.ts b/autocare/lib/reconcile.ts
+new file mode 100644
+index 0000000..bdfe92c
+--- /dev/null
++++ b/autocare/lib/reconcile.ts
+@@ -0,0 +1,99 @@
++// 月度对账（第二实现）：把当月预约行与流水行取回，在 JS 里按门店聚合后拼 CSV。
++import { query } from "./db";
++
++export const HEADER =
++  "month,dealer_code,appointments,completed,no_show,cancelled,gross_cents,discount_cents,refund_cents,fee_cents,net_cents";
++
++type DealerRow = { id: number; code: string };
++type ApptRow = { dealer_id: number; status: string; amount_cents: number; payable_cents: number };
++type MoneyRow = { dealer_id: number; kind: string; amount_cents: number };
++
++type Bucket = {
++  appointments: number;
++  completed: number;
++  no_show: number;
++  cancelled: number;
++  gross: number;
++  discount: number;
++  refund: number;
++  fee: number;
++};
++
++function monthBounds(month: string): [string, string] {
++  const [y, m] = month.split("-").map(Number);
++  const ny = m === 12 ? y + 1 : y;
++  const nm = m === 12 ? 1 : m + 1;
++  const from = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-01T00:00:00.000Z`;
++  const to = `${String(ny).padStart(4, "0")}-${String(nm).padStart(2, "0")}-01T00:00:00.000Z`;
++  return [from, to];
++}
++
++export async function monthlyReconcileCsv(month: string): Promise<string> {
++  const [from, to] = monthBounds(month);
++
++  const dealers = await query<DealerRow>("SELECT id, code FROM dealers ORDER BY code ASC");
++  const appts = await query<ApptRow>(
++    `SELECT dealer_id, status, amount_cents, payable_cents FROM appointments
++     WHERE start_at >= $1::timestamptz AND start_at < $2::timestamptz`,
++    [from, to]
++  );
++  const money = await query<MoneyRow>(
++    `SELECT a.dealer_id, l.kind, l.amount_cents
++     FROM money_ledger l JOIN appointments a ON a.id = l.appointment_id
++     WHERE a.start_at >= $1::timestamptz AND a.start_at < $2::timestamptz`,
++    [from, to]
++  );
++
++  const buckets = new Map<number, Bucket>();
++  for (const d of dealers) {
++    buckets.set(d.id, {
++      appointments: 0,
++      completed: 0,
++      no_show: 0,
++      cancelled: 0,
++      gross: 0,
++      discount: 0,
++      refund: 0,
++      fee: 0
++    });
++  }
++  for (const a of appts) {
++    const b = buckets.get(a.dealer_id);
++    if (!b) continue;
++    b.appointments += 1;
++    if (a.status === "completed") b.completed += 1;
++    else if (a.status === "no_show") b.no_show += 1;
++    else if (a.status === "cancelled") b.cancelled += 1;
++    b.gross += Number(a.amount_cents);
++    b.discount += Number(a.amount_cents) - Number(a.payable_cents);
++  }
++  for (const m of money) {
++    const b = buckets.get(m.dealer_id);
++    if (!b) continue;
++    if (m.kind === "refund") b.refund += Number(m.amount_cents);
++    else if (m.kind === "reschedule_fee") b.fee += Number(m.amount_cents);
++  }
++
++  const lines = [HEADER];
++  for (const d of dealers) {
++    const b = buckets.get(d.id)!;
++    // net = gross − discount − refund + fee；门店无数据时整行 0
++    const net = b.gross - b.discount - b.refund + b.fee;
++    lines.push(
++      [
++        month,
++        d.code,
++        b.appointments,
++        b.completed,
++        b.no_show,
++        b.cancelled,
++        b.gross,
++        b.discount,
++        b.refund,
++        b.fee,
++        net
++      ].join(",")
++    );
++  }
++  return lines.join("\n") + "\n";
++}
+diff --git a/autocare/lib/waitlist.ts b/autocare/lib/waitlist.ts
+new file mode 100644
+index 0000000..df0d7dd
+--- /dev/null
++++ b/autocare/lib/waitlist.ts
+@@ -0,0 +1,235 @@
++// 候补（第二实现）：排号仍写 seq 供展示，但叫号按入队先后（created_at, id）扫描并加行锁；
++// 同格只保留一个 offered 由部分唯一索引兜底。所有写操作先锁门店行，与预约侧同一锁序。
++import type { PoolClient } from "pg";
++import { ApiError, type Dealer } from "./api";
++import { query, txQuery, withTx } from "./db";
++import { cellsAllowed, dealerHours, parseStartAt, slotCells } from "./slots";
++import { quote, type PackageRow } from "./pricing";
++import {
++  assertCellsAvailable,
++  cellOccupancy,
++  insertBooking,
++  lockDealer,
++  presentTx,
++  type AppointmentRow,
++  type CustomerRow
++} from "./inventory";
++
++export type WaitlistRow = {
++  id: string;
++  dealer_id: number;
++  start_at: Date | string;
++  customer_id: number;
++  package_id: number;
++  seq: number;
++  status: string;
++  offered_at: Date | string | null;
++  expires_at: Date | string | null;
++  appointment_id: string | number | null;
++  created_at: Date | string;
++};
++
++export const OFFER_WINDOW_MS = 15 * 60000;
++
++function ts(v: Date | string | null): string | null {
++  if (!v) return null;
++  return v instanceof Date ? v.toISOString() : new Date(v).toISOString();
++}
++
++export function presentEntry(row: WaitlistRow, phone?: string) {
++  const out: Record<string, unknown> = {
++    id: Number(row.id),
++    dealer_id: row.dealer_id,
++    start_at: ts(row.start_at),
++    customer_id: row.customer_id,
++    package_id: row.package_id,
++    seq: Number(row.seq),
++    status: row.status,
++    offered_at: ts(row.offered_at),
++    expires_at: ts(row.expires_at),
++    appointment_id: row.appointment_id == null ? null : Number(row.appointment_id)
++  };
++  if (phone !== undefined) out.phone = phone;
++  return out;
++}
++
++// 某格叫下一位：同格已有 offered 时不再叫号；否则按入队时间取最早一位 waiting。
++export async function offerNextForCell(
++  c: PoolClient,
++  dealerId: number,
++  startAt: Date
++): Promise<WaitlistRow | null> {
++  const startIso = startAt.toISOString();
++  const already = await txQuery<{ id: string }>(
++    c,
++    "SELECT id FROM waitlist_entries WHERE dealer_id = $1 AND start_at = $2::timestamptz AND status = 'offered' LIMIT 1",
++    [dealerId, startIso]
++  );
++  if (already.length) return null;
++  const next = await txQuery<WaitlistRow>(
++    c,
++    `SELECT * FROM waitlist_entries
++     WHERE dealer_id = $1 AND start_at = $2::timestamptz AND status = 'waiting'
++     ORDER BY created_at ASC, id ASC LIMIT 1 FOR UPDATE`,
++    [dealerId, startIso]
++  );
++  if (!next[0]) return null;
++  const now = new Date();
++  const expires = new Date(now.getTime() + OFFER_WINDOW_MS);
++  await txQuery(
++    c,
++    "UPDATE waitlist_entries SET status = 'offered', offered_at = $2, expires_at = $3 WHERE id = $1",
++    [next[0].id, now.toISOString(), expires.toISOString()]
++  );
++  return { ...next[0], status: "offered", offered_at: now.toISOString(), expires_at: expires.toISOString() };
++}
++
++export async function joinWaitlist(dealer: Dealer, body: Record<string, any>) {
++  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
++  if (!phone) throw new ApiError(400, "phone_required");
++  const cust = (await query<CustomerRow>("SELECT * FROM customers WHERE phone = $1", [phone]))[0];
++  if (!cust) throw new ApiError(404, "customer_not_found");
++  const pkgId = Number(body.package_id);
++  const pkg = (await query<PackageRow>("SELECT * FROM service_packages WHERE id = $1", [pkgId]))[0];
++  if (!pkg) throw new ApiError(404, "package_not_found");
++  const start = parseStartAt(body.start_at);
++  if (!start) throw new ApiError(422, "invalid_start_at");
++  const cells = slotCells(start, pkg.duration_hours);
++  const hours = await dealerHours(dealer.id);
++  if (!cellsAllowed(cells, hours)) throw new ApiError(422, "outside_slot_hours");
++
++  return await withTx(async (c) => {
++    await lockDealer(c, dealer.id);
++    // 只有起始格已满才可候补；空位格直接拒
++    const used = await cellOccupancy(c, dealer.id, cells[0]);
++    if (used < dealer.slot_capacity) throw new ApiError(409, "slot_available");
++
++    const dup = await txQuery<WaitlistRow>(
++      c,
++      `SELECT * FROM waitlist_entries
++       WHERE dealer_id = $1 AND start_at = $2::timestamptz AND customer_id = $3 AND status = 'waiting'
++       ORDER BY id LIMIT 1`,
++      [dealer.id, start.toISOString(), cust.id]
++    );
++    if (dup[0]) return { created: false, entry: presentEntry(dup[0]) };
++
++    const seq = (
++      await txQuery<{ seq: number }>(
++        c,
++        "SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM waitlist_entries WHERE dealer_id = $1 AND start_at = $2::timestamptz",
++        [dealer.id, start.toISOString()]
++      )
++    )[0].seq;
++    const ins = await txQuery<WaitlistRow>(
++      c,
++      `INSERT INTO waitlist_entries (dealer_id, start_at, customer_id, package_id, seq, status)
++       VALUES ($1,$2,$3,$4,$5,'waiting') RETURNING *`,
++      [dealer.id, start.toISOString(), cust.id, pkg.id, Number(seq)]
++    );
++    return { created: true, entry: presentEntry(ins[0]) };
++  });
++}
++
++export async function listWaitlist(dealer: Dealer, startAtRaw: string | null) {
++  const start = parseStartAt(startAtRaw);
++  if (!start) throw new ApiError(422, "invalid_start_at");
++  const rows = await query<WaitlistRow & { phone: string }>(
++    `SELECT w.*, cu.phone FROM waitlist_entries w JOIN customers cu ON cu.id = w.customer_id
++     WHERE w.dealer_id = $1 AND w.start_at = $2::timestamptz ORDER BY w.seq ASC`,
++    [dealer.id, start.toISOString()]
++  );
++  return rows.map((r) => presentEntry(r, r.phone));
++}
++
++export async function confirmWaitlistEntry(dealer: Dealer, entryId: number) {
++  return await withTx(async (c) => {
++    await lockDealer(c, dealer.id);
++    const rows = await txQuery<WaitlistRow>(
++      c,
++      "SELECT * FROM waitlist_entries WHERE id = $1 AND dealer_id = $2 FOR UPDATE",
++      [entryId, dealer.id]
++    );
++    const entry = rows[0];
++    if (!entry) throw new ApiError(404, "waitlist_not_found");
++    if (entry.status === "confirmed") throw new ApiError(409, "already_confirmed");
++    if (entry.status !== "offered") throw new ApiError(409, "not_offered");
++    if (!entry.expires_at || new Date(entry.expires_at).getTime() <= Date.now()) {
++      throw new ApiError(409, "offer_expired");
++    }
++    const pkg = (
++      await txQuery<PackageRow>(c, "SELECT * FROM service_packages WHERE id = $1", [entry.package_id])
++    )[0];
++    const cust = (
++      await txQuery<CustomerRow>(c, "SELECT * FROM customers WHERE id = $1", [entry.customer_id])
++    )[0];
++    const start = new Date(entry.start_at);
++    const cells = slotCells(start, pkg.duration_hours);
++    const hourRows = await txQuery<{ slot_hour: number }>(
++      c,
++      "SELECT slot_hour FROM dealer_slot_hours WHERE dealer_id = $1",
++      [dealer.id]
++    );
++    if (!cellsAllowed(cells, new Set(hourRows.map((r) => Number(r.slot_hour))))) {
++      throw new ApiError(422, "outside_slot_hours");
++    }
++    await assertCellsAvailable(c, dealer.id, dealer.slot_capacity, cells);
++    const breakdown = quote(pkg, [], cust.member_level, null);
++    // 幂等键 waitlist#<entryId>：同一名额不会确认出两张预约
++    const ins = await insertBooking(c, {
++      dealer,
++      cust,
++      pkg,
++      addons: [],
++      start,
++      breakdown,
++      idemKey: `waitlist#${entry.id}`,
++      couponId: null
++    });
++    if (ins.existing) throw new ApiError(409, "already_confirmed");
++    await txQuery(
++      c,
++      "UPDATE waitlist_entries SET status = 'confirmed', appointment_id = $2 WHERE id = $1",
++      [entry.id, ins.row.id]
++    );
++    const merged: WaitlistRow = { ...entry, status: "confirmed", appointment_id: ins.row.id };
++    return {
++      entry: presentEntry(merged),
++      appointment: await presentTx(c, ins.row as AppointmentRow)
++    };
++  });
++}
++
++export async function sweepWaitlist() {
++  return await withTx(async (c) => {
++    // 先按 dealer_id 升序锁住涉事门店行，再锁过期名额，锁序与下单/取消一致
++    const dealersWithExpired = await txQuery<{ dealer_id: number }>(
++      c,
++      "SELECT DISTINCT dealer_id FROM waitlist_entries WHERE status = 'offered' AND expires_at <= now() ORDER BY dealer_id ASC"
++    );
++    for (const d of dealersWithExpired) await lockDealer(c, d.dealer_id);
++
++    const expired = await txQuery<WaitlistRow>(
++      c,
++      "SELECT * FROM waitlist_entries WHERE status = 'offered' AND expires_at <= now() ORDER BY id ASC FOR UPDATE"
++    );
++    const expiredIds: number[] = [];
++    for (const e of expired) {
++      await txQuery(c, "UPDATE waitlist_entries SET status = 'expired' WHERE id = $1", [e.id]);
++      expiredIds.push(Number(e.id));
++    }
++    const offered: Record<string, unknown>[] = [];
++    for (const e of expired) {
++      const next = await offerNextForCell(c, e.dealer_id, new Date(e.start_at));
++      if (next) {
++        offered.push({
++          id: Number(next.id),
++          seq: Number(next.seq),
++          dealer_id: next.dealer_id,
++          start_at: ts(next.start_at),
++          expires_at: ts(next.expires_at)
++        });
++      }
++    }
++    return { expired: expiredIds, offered };
++  });
++}
