@@ -1,5 +1,5 @@
 diff --git a/autocare/lib/booking.ts b/autocare/lib/booking.ts
-index 4e36dc8..54ed6cb 100644
+index 2f5ac57..8be2e9e 100644
 --- a/autocare/lib/booking.ts
 +++ b/autocare/lib/booking.ts
 @@ -242,15 +242,7 @@ export async function cancelAppointment(dealer: Dealer, id: number) {
