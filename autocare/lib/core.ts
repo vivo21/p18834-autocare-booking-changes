@@ -1,4 +1,4 @@
-// 事务内原语：时段格占位/释放、工位分配、预约落库与对外形态。
+// 事务内原语：时段格占用/释放、工位分配、预约落库与对外形态。
 // 放在独立模块，避免 booking.ts 与 waitlist.ts 相互引用成环。
 import type { PoolClient } from "pg";
 import { ApiError, type Dealer } from "./api";
@@ -103,7 +103,7 @@ export async function pickFreeBayTx(
   return rows[0]?.id ?? null;
 }
 
-// 占位：先确保计数行存在，再逐格做条件更新（occupied < capacity 才 +1）。
+// 占用：先确保计数行存在，再逐格做条件更新（occupied < capacity 才 +1）。
 // 任一格满即抛 409 让整事务回滚——两小时套餐不会出现「占了第一格、第二格没占到」。
 export async function acquireCells(
   c: PoolClient,
