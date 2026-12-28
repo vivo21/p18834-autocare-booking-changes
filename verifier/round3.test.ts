@@ -325,13 +325,18 @@ describe("轮次三：候补、信用分与月度对账", () => {
     // —— 期望 CSV（独立按口径重算）——
     const header =
       "month,dealer_code,appointments,completed,no_show,cancelled,gross_cents,discount_cents,refund_cents,fee_cents,net_cents";
-    const bjGross = 40000 + 40000;
-    const bjDiscount = (40000 - 40000) + (40000 - 36000);
+    // 原价按目录口径独立重算：时长×工时单价 + 套餐配件
+    const amt = (code: string) =>
+      PKG[code].duration_hours * PKG[code].labor_rate_cents + PKG[code].base_parts_cents;
+    // 北京四单：A 普通 PKG-01；B 银卡 PKG-03；C 普通 PKG-01；D 金卡 PKG-01
+    const bjGross = amt("PKG-01") + amt("PKG-03") + amt("PKG-01") + amt("PKG-01");
+    const bjDiscount =
+      (amt("PKG-01") - 40000) + (amt("PKG-03") - 36100) + (amt("PKG-01") - 40000) + (amt("PKG-01") - 36000);
     const bjRefund = 36100;
     const bjFee = 3600;
     const bjNet = bjGross - bjDiscount - bjRefund + bjFee;
-    const szGross = 88000;
-    const szDiscount = 88000 - 74800;
+    const szGross = amt("PKG-02");
+    const szDiscount = szGross - 74800;
     const szNet = szGross - szDiscount;
     const expected =
       [
