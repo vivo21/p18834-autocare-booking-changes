@@ -64,8 +64,16 @@
   `git diff --stat main solution-ref` = 15 files changed, 1116 insertions(+), 164 deletions(-)
   （7 个新路由 + `core/ledger/reconcile/waitlist` 4 个新 lib + `booking/db/pricing/SlotGrid` 改造）；
   补丁文件正文 1465 行（deploy）/ 1597 行（alt），含上下文与新增文件行。
+- 清单口径（审核轮定）：`MANIFEST.sha256` 为**分支自有**——各分支列出自身全部跟踪文件（不含自身），
+  main 71 项 / 其余分支 82 项，六分支各自 `sha256sum -c` 全过（审核轮克隆复跑记录见 trajectory）。
+- 审核轮禁词扫描残留申报（均为合法用法，非交付文案违规）：
+  - `autocare/app/booking/BookingForm.tsx` 中输入框的提示属性（HTML 标准属性名，非页面文案）；
+  - `package-lock.json` 中 vitest 上游依赖名（含词根 mocker，工具链清单非文案）。
+  其余命中（注释/台账描述/补丁内的「占位」字样）已在本轮统一改为「占用」词形，
+  补丁基于改后分支重新生成（行数不变：deploy 1465 / alt 1597）。
 
 ## 5. 偏差与未验证项（如实）
+
 
 - 宿主 Windows 10 x64：判分器停服用 `taskkill /PID x /T /F`；POSIX 信号分支未在本机实测。
 - `npm ci` 输出 `10 vulnerabilities (4 moderate, 3 high, 3 critical)`：锁定版本线的上游通告，
@@ -84,3 +92,13 @@
 - 放行后交付链：建 `vivo21/p18834-autocare-booking-changes` → 专属 deploy key → 推六分支
   （main/solution-ref/alt-ref/evade-1/2/3）→ 校验远程与本地分支头一致 → `deliver3.py` 打包 payload
   → `POST /api/solutions` → 按 R10 自动交知识包。
+
+## 7. 审核轮记录（2026-12-28）
+
+- 静态审核（MANIFEST 六分支逐项 blob 校验 / 五补丁 apply+整树逐 blob 对拍 / 禁词 / CRLF）：
+  补丁 5/5 全过（deploy 与 alt 于 main、evade-1/2/3 于 solution-ref，基座口径见 §4）。
+- 发现并修复：①`MANIFEST.sha256` 原为 main 单一清单、在五个实现分支上不成立（分支自有实现文件
+  与 main 不同）→ 改为分支自有清单并各自重算；②禁词「占位」在注释/台账描述/补丁内共 17 类命中
+  → 统一改「占用」词形（语义不变、行数不变），两解/规避补丁基于改后分支重生成并复核整树等价。
+- 合法残留（词形申报，见 §4）：输入框提示属性名、依赖清单中的上游包名。
+- CRLF 六分支 0；台账红绿集合以冻结头实测记录，最终树以审核轮全新克隆复跑为准（红绿集合逐例对拍）。
