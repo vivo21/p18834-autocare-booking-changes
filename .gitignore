@@ -1,0 +1,6 @@
+node_modules/
+autocare/node_modules/
+autocare/.next/
+autocare/tsconfig.tsbuildinfo
+.verifier-sql.log
+*.log

@@ -1,0 +1,26 @@
+{
+  "name": "autocare-task",
+  "private": true,
+  "workspaces": [
+    "autocare"
+  ],
+  "scripts": {
+    "build": "npm run build -w autocare",
+    "start": "npm run start -w autocare --",
+    "migrate": "node autocare/scripts/migrate.js",
+    "seed": "node autocare/scripts/seed.mjs",
+    "verifier": "bash verifier/run.sh"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/pg": "8.11.10",
+    "@types/react": "19.0.2",
+    "@types/react-dom": "19.0.2",
+    "jsdom": "25.0.1",
+    "pg": "8.13.1",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "typescript": "5.7.2",
+    "vitest": "2.1.8"
+  }
+}
