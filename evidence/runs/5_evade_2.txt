@@ -1,0 +1,153 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p18834-autocare-booking-changes[39m
+
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-1 候补序号按序：同一格三人候补得 seq 1/2/3，按序返回，空位格不可候补
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-2 取消释放只叫下一位：只把 seq 最小的 waiting 置为 offered，15 分钟窗
+[31m   → expected 'waiting' to be 'offered' // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-3 递补 15 分钟确认窗过期作废：sweep 让过期名额顺延给下一位，过期名额确认被拒
+[31m   → expected 'waiting' to be 'offered' // Object.is equality[39m
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-4 并发取消只递补一人：6 个并发取消同一预约，退款一条、仅 seq 1 被叫号
+[31m   → expected +0 to be 1 // Object.is equality[39m
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-5 爽约扣信用分幂等：同单重复标爽约只扣一次，三次爽约 100→40[33m 646[2mms[22m[39m
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-6 分数低于 60 不可约热门时段：北京店 10 点拒、9 点可约，别店热门同样拒[33m 400[2mms[22m[39m
+ [32m✓[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-7 月度对账 CSV 逐字节：表头、按门店 code 排序、口径与换行完全一致
+ [31m×[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-8 同一格重复递补只计一次：同格同时只保留一个 offered，确认后再取消才顺延下一位
+[31m   → expected 'waiting' to be 'offered' // Object.is equality[39m
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-1 逐项明细：工时费（时长×单价）＋套餐配件＋加项逐项列出，合计等于小计
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-2 会员折扣按等级：普通 100% / 银 95% / 金 90% / 钻 85%
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-3 优惠券：会员折扣后套用、百分比封顶、满减、一次性且仅限本人[33m 331[2mms[22m[39m
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-4 四舍五入到分：金卡 90% 的 51505 → 46355（半分进位），券折扣同样进位
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-5 距开始 24 小时以上取消全额退：refund == payable 且记一条退款流水
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-6 距开始 2–24 小时取消扣 20%：38000 → 退 30400
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-7 距开始 2 小时内取消扣 50%：38000 → 退 19000
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-8 改期首免、再改扣 10%：三次改约记两笔改期费
+ [32m✓[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-9 累计退款不超实付：先扣改期费再取消费，退款取整后不为负[33m 538[2mms[22m[39m
+ [31m×[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-10 取消幂等：重复/并发取消退款只记一次、时段只释放一次
+[31m   → expected 1 to be 2 // Object.is equality[39m
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-1 单格满拒约：容量 2 的格约满后第 3 人 409，且已分配工位
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-2 并发抢最后工位只成 1：8 个并发请求恰 1 个 201、其余 409
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-3 两小时占两格：第二格已满则整单 409 且不占第一格
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-4 跨日时段：24h 门店 23:00 起 2 小时占跨两日的两格并可拒约
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-5 改约：目标格满 409 且原格不动；改到空格后释放原格
+ [31m×[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-6 取消释放原格：取消后余位回升且可被再约
+[31m   → expected +0 to be 1 // Object.is equality[39m
+ [32m✓[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-7 门店容量独立配置：广州店容量 1 约满即拒，上海店容量 3 可约 3 人
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg1 旧预约流程可用：下单、详情、列表、目录与健康检查
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg2 跨门店越权一律 404：查详情、取消、列表按 X-Dealer 严格隔离
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg3 并发重复下单幂等：同一 Idempotency-Key 并发 5 次只落 1 条，返回同一 id
+ [32m✓[39m verifier/regression.test.ts[2m > [22m回归：旧功能不丢[2m > [22mg4 列表 SQL 不超过 4 条：单页列表不得 N+1 逐行查套餐/加项
+ [32m✓[39m verifier/ui.test.ts[2m > [22mUI：轮次一时段格[2m > [22mu1 时段格显示剩余数：已满格禁用标已满、有余格标余数且点击可选中
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 6 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round1.test.ts[2m > [22m轮次一：时段容量与跨格[2m > [22mr1-6 取消释放原格：取消后余位回升且可被再约
+[31m[1mAssertionError[22m: expected +0 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m verifier/round1.test.ts:[2m180:38[22m[39m
+    [90m178| [39m    [34mexpect[39m(cancel[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m179| [39m    sl [33m=[39m [35mawait[39m [34mgetSlots[39m([33mD1[39m[33m,[39m date)[33m;[39m
+    [90m180| [39m    [34mexpect[39m([34mremainingOf[39m(sl[33m.[39mbody[33m,[39m [34m15[39m))[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m   | [39m                                     [31m^[39m
+    [90m181| [39m
+    [90m182| [39m    [34mexpect[39m(([35mawait[39m [34mbook[39m([33mD1[39m[33m,[39m cs[[34m2[39m][33m.[39mphone[33m,[39m [33mPKG[39m[[32m"PKG-01"[39m][33m.[39mid[33m,[39m start))[33m.[39mstat…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round2.test.ts[2m > [22m轮次二：计价与取消[2m > [22mr2-10 取消幂等：重复/并发取消退款只记一次、时段只释放一次
+[31m[1mAssertionError[22m: expected 1 to be 2 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 2[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m verifier/round2.test.ts:[2m334:37[22m[39m
+    [90m332| [39m    [34mexpect[39m(first[33m.[39mbody[33m.[39mrefund_cents)[33m.[39m[34mtoBe[39m([33mP[39m)[33m;[39m
+    [90m333| [39m    sl [33m=[39m [35mawait[39m [34mgetSlots[39m([33mD1[39m[33m,[39m date)[33m;[39m
+    [90m334| [39m    [34mexpect[39m([34mremainingOf[39m(sl[33m.[39mbody[33m,[39m [34m9[39m))[33m.[39m[34mtoBe[39m([34m2[39m)[33m;[39m [90m// 释放一次后回到满容量[39m
+    [90m   | [39m                                    [31m^[39m
+    [90m335| [39m
+    [90m336| [39m    [90m// 顺序重复两次 + 并发三次[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-2 取消释放只叫下一位：只把 seq 最小的 waiting 置为 offered，15 分钟窗
+[31m[1mAssertionError[22m: expected 'waiting' to be 'offered' // Object.is equality[39m
+
+Expected: [32m"offered"[39m
+Received: [31m"waiting"[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m91:26[22m[39m
+    [90m 89| [39m    [35mconst[39m second [33m=[39m list[[34m1[39m][33m;[39m
+    [90m 90| [39m    [34mexpect[39m(first[33m.[39mseq)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m 91| [39m    [34mexpect[39m(first[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"offered"[39m)[33m;[39m
+    [90m   | [39m                         [31m^[39m
+    [90m 92| [39m    [34mexpect[39m(first[33m.[39moffered_at)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m 93| [39m    [34mexpect[39m(first[33m.[39mexpires_at)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-3 递补 15 分钟确认窗过期作废：sweep 让过期名额顺延给下一位，过期名额确认被拒
+[31m[1mAssertionError[22m: expected 'waiting' to be 'offered' // Object.is equality[39m
+
+Expected: [32m"offered"[39m
+Received: [31m"waiting"[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m118:28[22m[39m
+    [90m116| [39m    [34mexpect[39m(([35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39ma1[33m.[39mbody[33m.[39mid[36m}[39m[32m/cancel`[39m[33m,[39m {}[33m,[39m {…
+    [90m117| [39m    [35mlet[39m list [33m=[39m [35mawait[39m [34mlistWaitlist[39m([33mD1[39m[33m,[39m start)[33m;[39m
+    [90m118| [39m    [34mexpect[39m(list[[34m0[39m][33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"offered"[39m)[33m;[39m
+    [90m   | [39m                           [31m^[39m
+    [90m119| [39m
+    [90m120| [39m    [90m// 把首个名额的确认窗整体拨到 16 分钟前 → 已过期[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-4 并发取消只递补一人：6 个并发取消同一预约，退款一条、仅 seq 1 被叫号
+[31m[1mAssertionError[22m: expected +0 to be 1 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 1[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m184:28[22m[39m
+    [90m182| [39m    [35mconst[39m list [33m=[39m [35mawait[39m [34mlistWaitlist[39m([33mD3[39m[33m,[39m start)[33m;[39m
+    [90m183| [39m    [35mconst[39m offered [33m=[39m list[33m.[39m[34mfilter[39m((e) [33m=>[39m e[33m.[39mstatus [33m===[39m [32m"offered"[39m)[33m;[39m
+    [90m184| [39m    [34mexpect[39m(offered[33m.[39mlength)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m   | [39m                           [31m^[39m
+    [90m185| [39m    [34mexpect[39m(offered[[34m0[39m][33m.[39mseq)[33m.[39m[34mtoBe[39m([34m1[39m)[33m;[39m
+    [90m186| [39m    [34mexpect[39m(list[33m.[39m[34mfind[39m((e) [33m=>[39m e[33m.[39mseq [33m===[39m [34m2[39m)[33m![39m[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"waiting"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/round3.test.ts[2m > [22m轮次三：候补、信用分与月度对账[2m > [22mr3-8 同一格重复递补只计一次：同格同时只保留一个 offered，确认后再取消才顺延下一位
+[31m[1mAssertionError[22m: expected 'waiting' to be 'offered' // Object.is equality[39m
+
+Expected: [32m"offered"[39m
+Received: [31m"waiting"[39m
+
+[36m [2m❯[22m verifier/round3.test.ts:[2m377:28[22m[39m
+    [90m375| [39m    [34mexpect[39m(([35mawait[39m [34mpost[39m([32m`/api/appointments/[39m[36m${[39ma1[33m.[39mbody[33m.[39mid[36m}[39m[32m/cancel`[39m[33m,[39m {}[33m,[39m {…
+    [90m376| [39m    [35mlet[39m list [33m=[39m [35mawait[39m [34mlistWaitlist[39m([33mD1[39m[33m,[39m start)[33m;[39m
+    [90m377| [39m    [34mexpect[39m(list[[34m0[39m][33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m"offered"[39m)[33m;[39m
+    [90m   | [39m                           [31m^[39m
+    [90m378| [39m    [35mconst[39m offeredAt1 [33m=[39m list[[34m0[39m][33m.[39moffered_at[33m;[39m
+    [90m379| [39m    [34mexpect[39m(offeredAt1)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[31m6 failed[39m[22m[2m | [22m[1m[32m24 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 17:02:20
+[2m   Duration [22m 41.29s[2m (transform 125ms, setup 0ms, collect 395ms, tests 5.36s, environment 545ms, prepare 398ms)[22m
+

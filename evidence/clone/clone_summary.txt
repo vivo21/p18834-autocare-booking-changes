@@ -1,0 +1,5 @@
+clone_head=b8202ba682e729d89a65129e5657fd77af639001
+npm_ci_exit=0
+baseline_exit=1
+patch_apply=ok
+solution_exit=0
