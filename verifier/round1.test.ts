@@ -87,7 +87,7 @@ describe("轮次一：时段容量与跨格", () => {
     expect(bad.status).toBe(409);
     expect(bad.body.error).toBe("capacity_full");
 
-    // 失败整单不得占位：10 格仍余 1，11 格 0
+    // 失败整单不得占用：10 格仍余 1，11 格 0
     let sl = await getSlots(D1, date);
     expect(sl.status).toBe(200);
     expect(remainingOf(sl.body, 10)).toBe(1);

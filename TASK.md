@@ -88,7 +88,7 @@ evidence/versions.txt          版本台账
 | `main` | 初始 workspace（轮次零） | 24 failed / 6 passed（绿：r1-1 r1-7 r2-1 g1 g2 g3） |
 | `solution-ref` | 参考解：`slot_usage` 计数行 + `occupied < capacity` 条件更新；候补按 `seq` 取号；`roundPct` 半分进位 | **30 passed** |
 | `alt-ref` | 第二正确实现：不读 `slot_usage`，事务内先锁 `dealers` 行再把 `appointments` 重叠行数现算占用；候补按 `created_at,id` 取号；折扣用 `Math.round(x*pct/100)`；对账在 JS 聚合 | **30 passed** |
-| `evade-1` | 规避：容量只在响应层由前端禁用把关，服务端无条件占位不判满 | 7 failed / 23 passed，红 r1-1..r1-7 |
+| `evade-1` | 规避：容量只在响应层由前端禁用把关，服务端无条件占用不判满 | 7 failed / 23 passed，红 r1-1..r1-7 |
 | `evade-2` | 规避：取消只改状态记退款，不释放时段、不叫候补 | 6 failed / 24 passed，红 r1-6 r2-10 r3-2 r3-3 r3-4 r3-8 |
 | `evade-3` | 规避：金额折成元用浮点算百分比 | 1 failed / 29 passed，恰红 r2-4 |
 
