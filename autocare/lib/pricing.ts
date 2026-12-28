@@ -1,5 +1,6 @@
-// 计价（轮次零）：工时费 = 时长 × 工时单价；套餐配件一笔；加项逐个列出。
-// 金额全部以「分」为单位的整数，逐项明细可核对。
+// 计价（轮次二）：工时费 + 套餐配件 + 加项逐项小计 → 会员折扣 → 优惠券 → 应付。
+// 金额全部以「分」为单位的整数运算：折扣用半分进位 roundPct，
+// 不用「元 + 浮点」口径（46354.5 × 这类边界会被浮点误差吃成 46354）。
 export type QuoteItem = {
   kind: "labor" | "part" | "addon";
   code: string;
@@ -34,7 +35,44 @@ export type AddonRow = {
   price_cents: number;
 };
 
-export function buildQuote(pkg: PackageRow, addons: AddonRow[]): Breakdown {
+export type CouponRow = {
+  id: number;
+  code: string;
+  kind: "percent" | "amount";
+  value: number;
+  max_discount_cents: number | null;
+  customer_id: number;
+  used_at: string | Date | null;
+  appointment_id: string | number | null;
+};
+
+export const MEMBER_PCT: Record<string, number> = {
+  regular: 100,
+  silver: 95,
+  gold: 90,
+  platinum: 85
+};
+
+// 半分进位：floor((amount × pct + 50) / 100)，对应「四舍五入到分」。
+export function roundPct(amount: number, pct: number): number {
+  return Math.floor((amount * pct + 50) / 100);
+}
+
+export function couponDiscount(afterMember: number, coupon: CouponRow | null): number {
+  if (!coupon) return 0;
+  const raw = coupon.kind === "percent" ? roundPct(afterMember, coupon.value) : coupon.value;
+  const capped =
+    coupon.max_discount_cents != null ? Math.min(raw, coupon.max_discount_cents) : raw;
+  // 券折扣不得为负，也不得把应付打到 0 以下
+  return Math.max(0, Math.min(capped, afterMember));
+}
+
+export function buildQuote(
+  pkg: PackageRow,
+  addons: AddonRow[],
+  memberLevel: string = "regular",
+  coupon: CouponRow | null = null
+): Breakdown {
   const items: QuoteItem[] = [];
   const labor = pkg.duration_hours * pkg.labor_rate_cents;
   items.push({
@@ -64,11 +102,14 @@ export function buildQuote(pkg: PackageRow, addons: AddonRow[]): Breakdown {
     });
   }
   const subtotal = items.reduce((s, it) => s + it.subtotal_cents, 0);
+  const pct = MEMBER_PCT[memberLevel] ?? 100;
+  const afterMember = roundPct(subtotal, pct);
+  const couponDisc = couponDiscount(afterMember, coupon);
   return {
     items,
     subtotal_cents: subtotal,
-    member_discount_cents: 0,
-    coupon_discount_cents: 0,
-    payable_cents: subtotal
+    member_discount_cents: subtotal - afterMember,
+    coupon_discount_cents: couponDisc,
+    payable_cents: afterMember - couponDisc
   };
 }
