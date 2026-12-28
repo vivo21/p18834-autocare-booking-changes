@@ -103,8 +103,8 @@ export async function pickFreeBayTx(
   return rows[0]?.id ?? null;
 }
 
-// 占位：先确保计数行存在，再逐格做条件更新（occupied < capacity 才 +1）。
-// 任一格满即抛 409 让整事务回滚——两小时套餐不会出现「占了第一格、第二格没占到」。
+// 规避样本（evade-1）：容量上限只在响应层由前端时段格禁用把关；
+// 服务端占位只是无条件 +1，不按 occupied < capacity 判满，也不因满格拒绝整单。
 export async function acquireCells(
   c: PoolClient,
   dealerId: number,
@@ -121,14 +121,12 @@ export async function acquireCells(
     );
   }
   for (const cell of cells) {
-    const rows = await txQuery<{ occupied: number }>(
+    await txQuery(
       c,
       `UPDATE slot_usage SET occupied = occupied + 1
-       WHERE dealer_id = $1 AND slot_date = $2 AND slot_hour = $3 AND occupied < capacity
-       RETURNING occupied`,
+       WHERE dealer_id = $1 AND slot_date = $2 AND slot_hour = $3`,
       [dealerId, cell.date, cell.hour]
     );
-    if (!rows[0]) throw new ApiError(409, "capacity_full");
   }
 }
 
