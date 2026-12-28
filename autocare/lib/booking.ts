@@ -242,15 +242,7 @@ export async function cancelAppointment(dealer: Dealer, id: number) {
     ]);
     await insertMoneyLedger(c, appt.id, "refund", refund, `refund:${appt.id}`);
 
-    const durHours = Math.round((new Date(appt.end_at).getTime() - start.getTime()) / HOUR_MS);
-    const cells = slotCells(start, durHours);
-    await releaseCells(c, appt.dealer_id, cells);
-    // 每个释放的格：该格没有待确认名额时叫 seq 最小的 waiting。
-    // 前面的 UPDATE slot_usage 已锁住该格行，同格并发在这里串行。
-    for (const cell of cells) {
-      const cellStart = new Date(`${cell.date}T${String(cell.hour).padStart(2, "0")}:00:00.000Z`);
-      await offerNextForCell(c, appt.dealer_id, cellStart);
-    }
+    // 规避样本（evade-2）：取消只改状态并记退款，不释放时段格、也不回拨候补队列。
     return {
       id: Number(appt.id),
       status: "cancelled",
