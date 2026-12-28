@@ -1,5 +1,5 @@
 // 预约核心（第二实现）：写操作统一「先锁门店行、再按预约表现算占用」，
-// 不读写 slot_usage 计数表；取消/改期/爽约均在同店串行下完成，不依赖条件更新占位行。
+// 不读写 slot_usage 计数表；取消/改期/爽约均在同店串行下完成，不依赖条件更新占用行。
 import { query, txQuery, withTx } from "./db";
 import { ApiError, type Dealer } from "./api";
 import { cellsAllowed, dealerHours, parseStartAt, slotCells, HOUR_MS } from "./slots";
