@@ -1,5 +1,5 @@
 // 时段余量（轮次一）：按门店营业小时列出一个 UTC 日期内每格的容量与剩余量。
-// 只读查询，不写 slot_usage；无计数行的格按 0 占位计（余量 = 门店容量）。
+// 只读查询，不写 slot_usage；无计数行的格按 0 计（余量 = 门店容量）。
 import { dealerFrom, errorResponse, fail, ok } from "@/lib/api";
 import { query } from "@/lib/db";
 
