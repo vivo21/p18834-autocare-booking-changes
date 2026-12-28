@@ -284,7 +284,7 @@ export async function rescheduleAppointment(dealer: Dealer, id: number, body: Re
       throw new ApiError(422, "outside_slot_hours");
     }
 
-    // 先释放原格、再占新格：新格占不到时抛 409 → 整事务回滚，原格占位恢复
+    // 先释放原格、再占新格：新格占不到时抛 409 → 整事务回滚，原格占用恢复
     await releaseCells(c, appt.dealer_id, slotCells(oldStart, dur));
     await acquireCells(c, appt.dealer_id, dealer.slot_capacity, newCells);
 
