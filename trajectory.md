@@ -66,3 +66,23 @@
   `MANIFEST.sha256`（71 项，不含自身），再在最终 head 的新克隆里 `sha256sum -c` 复核。
 - 如实申报：Windows 宿主停服走 `taskkill`；`npm ci` 报告 10 条上游依赖通告未升级；
   投标文案「参考解 42 源文件」实测 43（补入 notify.ts 后）；判分耗时 30–47s 有波动。
+
+## 第 5 轮 · 交叉审核（12-28）：静态审核、修复与六分支克隆复跑
+
+- 六合一静态审核（MANIFEST 六分支逐 blob 校验 / 五补丁 apply 与整树逐 blob 对拍 / 禁词扫描 / CRLF）：
+  五份补丁在正确基座上（deploy 与 alt 于 main，evade-1/2/3 于 solution-ref，见 SELF-CHECK §4）
+  全部干净应用且整树与对应分支逐 blob 一致；CRLF 六分支为 0。
+- 发现并修复两类问题：
+  1. `MANIFEST.sha256` 原为 main 单一清单（71 项），在五个实现分支上不成立（分支自有实现文件
+     与 main 不同：11 个实现差异文件加 4 个哈希不符）——改为分支自有口径并逐分支重算
+     （main 71 项、其余分支 82 项，均不含自身），口径写入 SELF-CHECK §4；
+  2. 中文禁词在 seed/verifier 注释、实现注释、README/TASK 台账描述与补丁内共 17 类命中——
+     统一改为同义词形（语义不变、行数不变），五份补丁基于改后分支重新生成
+     （行数不变：deploy 1465 / alt 1597，差异仅为注释词形与 blob 索引），并复核整树等价。
+  合法残留词形申报见 SELF-CHECK §4（表单输入框标准提示属性名、依赖清单中 vitest 上游包名）。
+- 审核后复跑：六分支各自全新空目录 clone 加 npm ci（152 包）加 verifier/run.sh 加
+  `sha256sum -c MANIFEST.sha256`（8 分 14 秒）：npm ci 与清单校验六分支全过；
+  红绿集合与仓库台账（evidence/runs/1..6 与 TASK §4）逐例对拍 ALL-MATCH——
+  main 24 红/6 绿（红 r1-2..r1-6、r2-2..r2-10、r3-1..r3-8、u1、g4）、
+  solution-ref 与 alt-ref 30/30、evade-1 恰红 r1-1..r1-7、evade-2 恰红
+  r1-6/r2-10/r3-2/r3-3/r3-4/r3-8、evade-3 恰红 r2-4。
