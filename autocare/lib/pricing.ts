@@ -53,9 +53,10 @@ export const MEMBER_PCT: Record<string, number> = {
   platinum: 85
 };
 
-// 半分进位：floor((amount × pct + 50) / 100)，对应「四舍五入到分」。
+// 规避样本（evade-3）：金额先折成「元」用浮点做百分比运算再乘回分——
+// 常规数值看起来正确，但 46354.5 这类半分边界会被浮点误差吃成 46354。
 export function roundPct(amount: number, pct: number): number {
-  return Math.floor((amount * pct + 50) / 100);
+  return Math.round((amount / 100) * (pct / 100) * 100);
 }
 
 export function couponDiscount(afterMember: number, coupon: CouponRow | null): number {
